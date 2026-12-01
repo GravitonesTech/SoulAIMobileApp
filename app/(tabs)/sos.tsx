@@ -1,3 +1,4 @@
+import { toast } from "@/utils/toast";
 import { AppHeader } from "@/components/ui/AppHeader";
 import { ENDPOINTS } from "@/constants/endpoints";
 import { EMERGENCY_SERVICES } from "@/constants/StaticData";
@@ -19,7 +20,6 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import Toast from "react-native-toast-message";
 
 /** Used when the server returns no emergency contacts, so the SOS screen is never empty. */
 const FALLBACK_EMERGENCY: SosContact[] = EMERGENCY_SERVICES.map((s, i) => ({
@@ -55,22 +55,12 @@ export default function SOSScreen() {
         setGeneralServices(general);
       } else {
         setEmergencyContacts(FALLBACK_EMERGENCY);
-        Toast.show({
-          type: "error",
-          text1: "Failed to load contacts",
-          text2: response.message || "An error occurred",
-          position: "bottom",
-        });
+        toast.error("Failed to load contacts", response.message || "An error occurred");
       }
     } catch (error) {
       console.error("[SOS] Error fetching contacts:", error);
       setEmergencyContacts(FALLBACK_EMERGENCY);
-      Toast.show({
-        type: "error",
-        text1: "Error",
-        text2: "Failed to connect to the server",
-        position: "bottom",
-      });
+      toast.error("Error", "Failed to connect to the server");
     } finally {
       setIsLoading(false);
     }
@@ -92,12 +82,7 @@ export default function SOSScreen() {
     if (generalServices.length > 0) {
       setIsModalVisible(true);
     } else {
-      Toast.show({
-        type: "info",
-        text1: "No Services Available",
-        text2: "No general services numbers available.",
-        position: "bottom",
-      });
+      toast.info("No Services Available", "No general services numbers available.");
     }
   };
 

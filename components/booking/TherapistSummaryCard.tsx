@@ -8,6 +8,8 @@ import { Image, StyleSheet, Text, View } from "react-native";
 interface TherapistSummaryCardProps {
   therapist: Therapist;
   selectedSlot: { day: string; slot: string; date?: string } | null;
+  /** Shown as a "Change" link next to the time. */
+  onChangeTime?: () => void;
 }
 
 export const getSlotFormattedDate = (dayName: string, slotTime: string, dateStr?: string) => {
@@ -50,6 +52,7 @@ export const getSlotFormattedDate = (dayName: string, slotTime: string, dateStr?
 export const TherapistSummaryCard: React.FC<TherapistSummaryCardProps> = ({
   therapist,
   selectedSlot,
+  onChangeTime,
 }) => {
   return (
     <View style={styles.therapistCard}>
@@ -69,15 +72,20 @@ export const TherapistSummaryCard: React.FC<TherapistSummaryCardProps> = ({
           <Text style={styles.therapistName} numberOfLines={1}>
             {therapist.full_name}
           </Text>
-          <Text style={styles.sessionDuration}>30 minutes Session</Text>
+          <Text style={styles.sessionDuration}>30-min private video session</Text>
         </View>
       </View>
       {selectedSlot && (
         <View style={styles.slotRow}>
           <Feather name="calendar" size={16} color={Palette.accentText} />
-          <Text style={styles.slotText}>
+          <Text style={[styles.slotText, { flex: 1 }]}>
             {getSlotFormattedDate(selectedSlot.day, selectedSlot.slot, selectedSlot.date)}
           </Text>
+          {onChangeTime && (
+            <Text onPress={onChangeTime} accessibilityRole="button" style={styles.changeLink}>
+              Change
+            </Text>
+          )}
         </View>
       )}
     </View>
@@ -85,6 +93,13 @@ export const TherapistSummaryCard: React.FC<TherapistSummaryCardProps> = ({
 };
 
 const styles = StyleSheet.create({
+  changeLink: {
+    fontFamily: FontFamily.semibold,
+    fontSize: 14,
+    color: Palette.accentText,
+    textDecorationLine: "underline",
+    paddingLeft: 8,
+  },
   therapistCard: {
     backgroundColor: Palette.mist,
     borderRadius: Radius.lg,

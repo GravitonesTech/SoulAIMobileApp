@@ -398,7 +398,7 @@ const styles = StyleSheet.create({
   initialsText: {
     fontFamily: FontFamily.semibold,
     fontSize: 17,
-    color: Palette.accentFg,
+    color: Palette.accent,
   },
   userInfo: {
     flex: 1,

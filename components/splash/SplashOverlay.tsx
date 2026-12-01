@@ -1,5 +1,5 @@
 import { GlowOrb, TopGlow } from "@/components/soul";
-import { Palette } from "@/constants/theme";
+import { Palette, isDark } from "@/constants/theme";
 import { Typography } from "@/constants/Typography";
 import { normalize } from "@/utils/responsive";
 import React, { useEffect, useRef, useState } from "react";
@@ -207,6 +207,8 @@ const styles = StyleSheet.create({
   fullLogo: {
     width: 220,
     height: 220,
+    // match the native launch screen: lime on dark, deep green on light
+    tintColor: isDark ? Palette.accent : Palette.accentDeep,
   },
   ring: {
     position: "absolute",

@@ -102,7 +102,7 @@ export const PaymentVerificationOverlay: React.FC<PaymentVerificationOverlayProp
 
               {/* Central static icon container */}
               <View style={styles.iconCircle}>
-                <Feather name="shield" size={34} color={Palette.accentFg} />
+                <Feather name="shield" size={34} color={Palette.accent} />
               </View>
             </View>
 

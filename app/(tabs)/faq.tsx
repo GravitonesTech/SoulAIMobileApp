@@ -1,3 +1,4 @@
+import { toast } from "@/utils/toast";
 import { AppHeader } from "@/components/ui/AppHeader";
 import { ENDPOINTS } from "@/constants/endpoints";
 import { FontFamily, Palette, Radius, Space, TextStyles, accentA } from "@/constants/theme";
@@ -17,7 +18,6 @@ import {
 } from "react-native";
 import Animated, { FadeIn, FadeOut, LinearTransition } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
-import Toast from "react-native-toast-message";
 
 export default function FAQScreen() {
   const [faqs, setFaqs] = useState<FaqItem[]>([]);
@@ -37,21 +37,11 @@ export default function FAQScreen() {
         const sortedFaqs = (response.data.faqs || []).sort((a, b) => a.order - b.order);
         setFaqs(sortedFaqs);
       } else {
-        Toast.show({
-          type: "error",
-          text1: "Failed to load FAQs",
-          text2: response.message || "An error occurred",
-          position: "bottom",
-        });
+        toast.error("Failed to load FAQs", response.message || "An error occurred");
       }
     } catch (error) {
       console.error("[FAQ] Error fetching FAQs:", error);
-      Toast.show({
-        type: "error",
-        text1: "Error",
-        text2: "Failed to connect to the server",
-        position: "bottom",
-      });
+      toast.error("Error", "Failed to connect to the server");
     } finally {
       setIsLoading(false);
     }
@@ -63,11 +53,7 @@ export default function FAQScreen() {
 
   const copyToClipboard = async (text: string) => {
     await Clipboard.setStringAsync(text);
-    Toast.show({
-      type: "success",
-      text1: "Copied to clipboard",
-      position: "bottom",
-    });
+    toast.success("Copied to clipboard");
   };
 
   return (

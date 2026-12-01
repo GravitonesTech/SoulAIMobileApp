@@ -1,9 +1,8 @@
-import { AvailabilitySlots } from "@/components/therapist/AvailabilitySlots";
-import { PillButton, SText } from "@/components/soul";
+import { PillButton } from "@/components/soul";
 import { AppInput } from "@/components/ui/AppInput";
-import { FontFamily, Palette, Radius } from "@/constants/theme";
+import { FontFamily, Palette, Radius, accentA } from "@/constants/theme";
 import { AvailabilityDay } from "@/types/therapist";
-import React from "react";
+import React, { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
 interface PersonalInfoStepProps {
@@ -35,68 +34,65 @@ export const PersonalInfoStep: React.FC<PersonalInfoStepProps> = ({
   availability,
   onContinue,
 }) => {
+  const [triedContinue, setTriedContinue] = useState(false);
+  const phoneError =
+    phoneNumber.length === 0
+      ? "Add a phone number so your therapist can reach you if the call drops."
+      : phoneNumber.length < 10
+        ? "Enter a 10-digit phone number."
+        : null;
+  const initials =
+    (fullName || emailId || "?")
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((p) => p[0]?.toUpperCase() ?? "")
+      .join("") || "?";
+
   return (
     <View style={styles.stepContent}>
-      {/* Identification Section */}
-      <SText variant="h2" style={styles.sectionTitle}>
-        Your details
-      </SText>
-      <View style={styles.inputsGroup}>
-        <AppInput
-          placeholder="Full Name"
-          value={fullName}
-          onChangeText={setFullName}
-          inputStyle={styles.inputField}
-          placeholderTextColor={Palette.textSubtle}
-          editable={false}
-          style={styles.disabledInput}
-        />
-        <AppInput
-          placeholder="Email ID"
-          value={emailId}
-          onChangeText={setEmailId}
-          keyboardType="email-address"
-          autoCapitalize="none"
-          inputStyle={styles.inputField}
-          placeholderTextColor={Palette.textSubtle}
-          editable={false}
-          style={styles.disabledInput}
-        />
-        <AppInput
-          placeholder="Phone Number"
-          value={phoneNumber}
-          onChangeText={(text) => setPhoneNumber(text.replace(/\D/g, ""))}
-          keyboardType="phone-pad"
-          inputStyle={styles.inputField}
-          placeholderTextColor={Palette.textSubtle}
-          maxLength={10}
-        />
-        {phoneNumber.length === 0 ? (
-          <Text style={styles.errorText}>Phone number is required</Text>
-        ) : phoneNumber.length < 10 ? (
-          <Text style={styles.errorText}>Phone number should be minimum 10 digits</Text>
-        ) : null}
+      {/* Who the booking is for (from your profile) */}
+      <View style={styles.forCard}>
+        <View style={styles.forAvatar}>
+          <Text style={styles.forInitials}>{initials}</Text>
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.forLabel}>Booking for</Text>
+          <Text style={styles.forName} numberOfLines={1}>
+            {fullName || "You"}
+          </Text>
+          {!!emailId && (
+            <Text style={styles.forEmail} numberOfLines={1}>
+              {emailId}
+            </Text>
+          )}
+        </View>
       </View>
 
-      {/* Session Slots Selector */}
-      <View style={styles.slotsSection}>
-        <AvailabilitySlots
-          availability={availability}
-          selectedSlot={selectedSlot}
-          onChangeSlot={setSelectedSlot}
-        />
-      </View>
+      {/* Phone */}
+      <Text style={styles.label}>Phone number</Text>
+      <AppInput
+        placeholder="10-digit mobile number"
+        value={phoneNumber}
+        onChangeText={(text) => setPhoneNumber(text.replace(/\D/g, ""))}
+        keyboardType="phone-pad"
+        inputStyle={styles.inputField}
+        placeholderTextColor={Palette.textSubtle}
+        maxLength={10}
+      />
+      {triedContinue && phoneError ? (
+        <Text style={styles.errorText}>{phoneError}</Text>
+      ) : (
+        <Text style={styles.helpText}>Only shared with your therapist for this session.</Text>
+      )}
 
-      {/* Notes Input */}
-      <SText variant="h2" style={styles.sectionTitle}>
-        Notes for your therapist{" "}
-        <SText variant="body" color={Palette.textMuted}>
-          (optional)
-        </SText>
-      </SText>
+      {/* Notes */}
+      <Text style={[styles.label, { marginTop: 24 }]}>
+        Anything your therapist should know? <Text style={styles.optional}>(optional)</Text>
+      </Text>
       <View style={styles.noteContainer}>
         <AppInput
-          placeholder="Describe any specifics you want the therapist to know..."
+          placeholder="e.g. what you'd like to focus on"
           value={notes}
           onChangeText={(text) => {
             if (text.length <= 300) setNotes(text);
@@ -112,19 +108,47 @@ export const PersonalInfoStep: React.FC<PersonalInfoStepProps> = ({
         </View>
       </View>
 
-      {/* Submit Action */}
       <PillButton
         title="Continue to payment"
         iconRight="arrow-right"
         size="lg"
         fullWidth
-        onPress={onContinue}
+        onPress={() => {
+          setTriedContinue(true);
+          if (!phoneError) onContinue();
+        }}
       />
     </View>
   );
 };
 
 const styles = StyleSheet.create({
+  forCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    padding: 14,
+    borderRadius: Radius.md,
+    backgroundColor: Palette.surface,
+    borderWidth: 1,
+    borderColor: Palette.border,
+    marginBottom: 24,
+  },
+  forAvatar: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: accentA(0.14),
+  },
+  forInitials: { fontFamily: FontFamily.semibold, fontSize: 16, color: Palette.accentFg },
+  forLabel: { fontFamily: FontFamily.medium, fontSize: 12, color: Palette.textMuted },
+  forName: { fontFamily: FontFamily.semibold, fontSize: 16, color: Palette.text },
+  forEmail: { fontFamily: FontFamily.regular, fontSize: 13, color: Palette.textMuted },
+  label: { fontFamily: FontFamily.semibold, fontSize: 15, color: Palette.text, marginBottom: 8 },
+  optional: { fontFamily: FontFamily.regular, color: Palette.textMuted },
+  helpText: { fontFamily: FontFamily.regular, fontSize: 13, color: Palette.textMuted, marginTop: 6 },
   stepContent: {
     width: "100%",
   },
@@ -187,7 +211,7 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.medium,
     fontSize: 13,
     color: Palette.danger,
-    marginTop: -2,
-    marginLeft: 18,
+    marginTop: 6,
+    marginLeft: 0,
   },
 });

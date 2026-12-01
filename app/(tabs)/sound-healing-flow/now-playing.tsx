@@ -1,3 +1,4 @@
+import { toast } from "@/utils/toast";
 import { SoundCover } from "@/components/soul/SoundCover";
 import { AppHeader } from "@/components/ui/AppHeader";
 import { ENDPOINTS } from "@/constants/endpoints";
@@ -23,7 +24,6 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import Toast from "react-native-toast-message";
 
 const getSubcategoryName = (
   subcategoryId: number | string | null | undefined,
@@ -205,7 +205,7 @@ export default function NowPlayingScreen() {
 
   const handleDownload = async () => {
     if (!url) {
-      Toast.show({ type: "error", text1: "Error", text2: "No audio URL available." });
+      toast.error("Error", "No audio URL available.");
       return;
     }
     try {
@@ -229,18 +229,10 @@ export default function NowPlayingScreen() {
       const destUri = soulAiDir + fileName;
       await FileSystem.moveAsync({ from: localUri, to: destUri });
 
-      Toast.show({
-        type: "success",
-        text1: "Success",
-        text2: "Audio saved to internal storage!",
-      });
+      toast.success("Success", "Audio saved to internal storage!");
     } catch (error) {
       console.error(error);
-      Toast.show({
-        type: "error",
-        text1: "Error",
-        text2: "Something went wrong while downloading.",
-      });
+      toast.error("Error", "Something went wrong while downloading.");
     } finally {
       setIsDownloading(false);
     }

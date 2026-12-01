@@ -466,7 +466,7 @@ export default function BookSessionScreen() {
             }
           }}
           title="Book Session"
-          showAvatar={true}
+          showAvatar={false}
         />
 
         <KeyboardAvoidingView
@@ -482,7 +482,11 @@ export default function BookSessionScreen() {
             <BookingProgressBar currentStep={currentStep} />
 
             {/* Therapist Summary Header Card */}
-            <TherapistSummaryCard therapist={therapist} selectedSlot={selectedSlot} />
+            <TherapistSummaryCard
+              therapist={therapist}
+              selectedSlot={selectedSlot}
+              onChangeTime={currentStep === 1 ? () => router.back() : undefined}
+            />
 
             {currentStep === 1 ? (
               /* ================== STEP 1: PERSONAL INFO ================== */

@@ -5,6 +5,7 @@ import { UserInitialsAvatar } from "@/components/ui/UserInitialsAvatar";
 import { ENDPOINTS } from "@/constants/endpoints";
 import { FontFamily, Palette, Radius, Space, type ThemeMode } from "@/constants/theme";
 import { useAppConfirmation } from "@/hooks/useAppConfirmation";
+import { useAppActionSheet } from "@/hooks/useAppActionSheet";
 import { useImagePicker } from "@/hooks/useImagePicker";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { updateUser } from "@/store/slices/authSlice";
@@ -13,7 +14,8 @@ import { AuthService } from "@/utils/auth";
 import { toast } from "@/utils/toast";
 import { Feather } from "@expo/vector-icons";
 import { useFocusEffect, useRouter } from "expo-router";
-import React, { useCallback, useState } from "react";
+import Constants from "expo-constants";
+import React, { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Image,
@@ -60,6 +62,17 @@ function Group({
 }
 
 /** A single row inside a Group card. Pressable when `onPress` is given. */
+function Stat({ value, label }: { value: string; label: string }) {
+  return (
+    <View style={{ flex: 1, alignItems: "center", gap: 2 }}>
+      <SText variant="h2">{value}</SText>
+      <SText variant="micro" color={Palette.textMuted}>
+        {label}
+      </SText>
+    </View>
+  );
+}
+
 function Row({
   icon,
   label,
@@ -131,7 +144,8 @@ function Row({
 export default function ProfileScreen() {
   const router = useRouter();
   const dispatch = useAppDispatch();
-  const { imageUri, pickImage } = useImagePicker();
+  const { imageUri, setImageUri, handleTakePhoto, handleChooseFromLibrary } = useImagePicker();
+  const { showActionSheet } = useAppActionSheet();
   const [isUploading, setIsUploading] = useState(false);
   const { showConfirmation } = useAppConfirmation();
   const user = useAppSelector((state) => state.auth.user);
@@ -142,15 +156,15 @@ export default function ProfileScreen() {
 
   const userResponseStyle =
     Array.isArray(user?.response_styles) && user.response_styles.length > 0
-      ? user.response_styles[0].name || "Warm and Nurturing"
+      ? user.response_styles[0].name || ""
       : typeof user?.response_styles === "string"
         ? user.response_styles
-        : "Warm and Nurturing";
+        : "";
 
   const userSupportTypes =
     Array.isArray(user?.support_types) && user.support_types.length > 0
       ? user.support_types.map((s: any) => (s && typeof s === "object" ? s.name : s))
-      : ["Stress"];
+      : [];
 
   const openEditTherapyStyle = () => {
     router.push({ pathname: "/personalize", params: { q: "style" } } as any);
@@ -260,12 +274,31 @@ export default function ProfileScreen() {
     }
   };
 
+  const handleRemovePhoto = async () => {
+    setIsUploading(true);
+    const response = await apiClient.patch(ENDPOINTS.users.me, { profile_photo: "" });
+    setIsUploading(false);
+    if (response.success && response.data) {
+      setImageUri(null);
+      dispatch(updateUser(response.data));
+      toast.success("Photo removed", "Your initials will show instead.");
+    } else {
+      toast.error("Couldn't remove photo", response.message || "Please try again.");
+    }
+  };
+
   const handlePickImage = () => {
-    pickImage((data) => {
-      if (data.base64) {
-        handleUpdateProfilePhoto(data.base64);
-      }
-    });
+    const onPicked = (data: { base64?: string }) => {
+      if (data.base64) handleUpdateProfilePhoto(data.base64);
+    };
+    const options: { label: string; icon: string; onPress: () => void }[] = [
+      { label: "Take photo", icon: "camera", onPress: () => void handleTakePhoto(onPicked) },
+      { label: "Choose from library", icon: "image", onPress: () => void handleChooseFromLibrary(onPicked) },
+    ];
+    if (user?.profile_photo || imageUri) {
+      options.push({ label: "Remove photo", icon: "trash-2", onPress: () => void handleRemovePhoto() });
+    }
+    showActionSheet("Profile photo", options);
   };
 
   const handleDeletePaymentMethod = (id: string | number) => {
@@ -315,6 +348,8 @@ export default function ProfileScreen() {
   const go = (href: string) => router.push(href as any);
 
   const photoUri = imageUri || user?.profile_photo;
+  const [photoFailed, setPhotoFailed] = useState(false);
+  useEffect(() => setPhotoFailed(false), [photoUri]);
 
   return (
     <View style={styles.container}>
@@ -325,129 +360,84 @@ export default function ProfileScreen() {
           showsVerticalScrollIndicator={false}
           contentContainerStyle={styles.scrollContent}
         >
-          {/* Identity */}
-          <View style={styles.identity}>
-            <Pressable
-              onPress={handlePickImage}
-              disabled={isUploading}
-              accessibilityRole="button"
-              accessibilityLabel="Change profile photo"
-              style={styles.avatarWrap}
-            >
-              <View style={styles.avatar}>
-                {photoUri ? (
-                  <Image source={{ uri: photoUri }} style={styles.profileImage} />
-                ) : (
-                  <UserInitialsAvatar
-                    name={user?.full_name || "User"}
-                    style={styles.initials}
-                    textSize={44}
-                  />
-                )}
-                {isUploading && (
-                  <View style={styles.loadingOverlay}>
-                    <ActivityIndicator size="large" color={Palette.accentFg} />
-                  </View>
-                )}
-              </View>
-              <View style={styles.cameraBadge}>
-                <Feather name="camera" size={16} color={Palette.accentInk} />
-              </View>
-            </Pressable>
-
-            <SText variant="title" style={styles.centerText} numberOfLines={1}>
-              {user?.full_name || "Profile"}
-            </SText>
-            {user?.email ? (
-              <SText
-                variant="bodySmall"
-                color={Palette.textMuted}
-                style={styles.centerText}
-                numberOfLines={1}
+          {/* Hero: photo, name, stats */}
+          <Card tone="accent" padding={Space.xl} style={styles.hero}>
+            <View style={styles.heroTop}>
+              <Pressable
+                onPress={handlePickImage}
+                disabled={isUploading}
+                accessibilityRole="button"
+                accessibilityLabel="Change profile photo"
+                style={styles.avatarWrap}
               >
-                {user.email}
-              </SText>
-            ) : null}
-
-            <PillButton
-              title="Change profile photo"
-              variant="ghost"
-              size="sm"
-              icon="image"
-              onPress={handlePickImage}
-              disabled={isUploading}
-              style={{ marginTop: Space.md }}
-            />
-          </View>
-
-          {/* Therapy Info */}
-          <Card style={styles.therapyCard}>
-            <View style={styles.rowIcon}>
-              <Feather name="heart" size={18} color={Palette.accentFg} />
+                <View style={styles.avatar}>
+                  {photoUri && !photoFailed ? (
+                    <Image source={{ uri: photoUri }} style={styles.profileImage} onError={() => setPhotoFailed(true)} />
+                  ) : (
+                    <UserInitialsAvatar name={user?.full_name || "User"} style={styles.initials} textSize={30} />
+                  )}
+                  {isUploading && (
+                    <View style={styles.loadingOverlay}>
+                      <ActivityIndicator color={Palette.accent} />
+                    </View>
+                  )}
+                </View>
+                <View style={styles.cameraBadge}>
+                  <Feather name="camera" size={13} color={Palette.accentInk} />
+                </View>
+              </Pressable>
+              <View style={{ flex: 1, gap: 2 }}>
+                <SText variant="title" numberOfLines={1}>
+                  {user?.full_name || "Your profile"}
+                </SText>
+                {(user?.email || user?.phone) ? (
+                  <SText variant="caption" color={Palette.textMuted} numberOfLines={1}>
+                    {user?.email || user?.phone}
+                  </SText>
+                ) : null}
+              </View>
             </View>
-            <View style={{ flex: 1 }}>
-              <SText variant="heading">{user?.experience?.name || "Your therapy journey"}</SText>
-              <SText variant="caption" color={Palette.textMuted}>
-                {sessionCounts === null
-                  ? " "
-                  : sessionCounts.past + sessionCounts.upcoming === 0
-                    ? "No therapist sessions yet"
-                    : [
-                        sessionCounts.past > 0 &&
-                          `${sessionCounts.past} session${sessionCounts.past === 1 ? "" : "s"} completed`,
-                        sessionCounts.upcoming > 0 && `${sessionCounts.upcoming} upcoming`,
-                      ]
-                        .filter(Boolean)
-                        .join(" · ")}
-              </SText>
+
+            <View style={styles.stats}>
+              <Stat value={sessionCounts ? String(sessionCounts.past) : "–"} label="Sessions done" />
+              <View style={styles.statDivider} />
+              <Stat value={sessionCounts ? String(sessionCounts.upcoming) : "–"} label="Upcoming" />
+              <View style={styles.statDivider} />
+              <Stat value={isLoadingStatus ? "–" : assessmentCompleted ? "Done" : "To do"} label="Check-in" />
             </View>
           </Card>
 
-          {/* Personality Results */}
-          <Group title="Personality results">
-            {personalityResults.length === 0 ? (
-              <Row muted label="Take the personality test to discover how you connect best" />
-            ) : (
-              personalityResults.map((result: string, index: number) => (
-                <Row key={index} icon="star" label={result} />
-              ))
-            )}
-            <Row
-              icon="compass"
-              accent
-              last
-              label={
-                isLoadingStatus
-                  ? "Checking Status..."
-                  : assessmentCompleted
-                    ? "Retake Personality Test"
-                    : "Take Personality Test"
-              }
-              onPress={() => router.push("/personality-test")}
-              disabled={isLoadingStatus}
-            />
-          </Group>
-
-          {/* Therapy Style */}
-          <Group title="Therapy style" actionLabel="Edit" onAction={openEditTherapyStyle}>
+          {/* Your preferences — how Soul personalises support */}
+          <Group title="Your preferences">
             <Row
               icon="message-circle"
-              label={userResponseStyle}
+              label="How Soul talks to you"
+              subtitle={userResponseStyle || "Not set yet"}
               onPress={openEditTherapyStyle}
+            />
+            <Row
+              icon="life-buoy"
+              label="What you'd like help with"
+              subtitle={userSupportTypes.length ? userSupportTypes.join(", ") : "Not set yet"}
+              onPress={openEditSupportNeeded}
+            />
+            <Row
+              icon="compass"
+              label="Experience with therapy"
+              subtitle={user?.experience?.name || "Not set yet"}
+              onPress={() => router.push({ pathname: "/personalize", params: { q: "experience" } } as any)}
+            />
+            <Row
+              icon="star"
+              label="Personality"
+              subtitle={
+                personalityResults.length
+                  ? personalityResults.join(" · ")
+                  : "Take the 2-minute check-in"
+              }
+              onPress={() => router.push("/personality-test")}
               last
             />
-          </Group>
-
-          {/* Support Needed */}
-          <Group title="Support needed" actionLabel="Edit" onAction={openEditSupportNeeded}>
-            {userSupportTypes.map((item: string, index: number) => (
-              <Row
-                key={index}
-                icon="life-buoy"
-                label={item}
-                last={index === userSupportTypes.length - 1}
-              />
-            ))}
           </Group>
 
           {/* Appearance */}
@@ -472,7 +462,7 @@ export default function ProfileScreen() {
             </View>
           </Group>
 
-                    {/* Notifications */}
+          {/* Notifications */}
           <Group title="Notifications">
             <Row
               icon="clock"
@@ -552,6 +542,9 @@ export default function ProfileScreen() {
             onPress={handleLogout}
             style={{ marginTop: Space.sm }}
           />
+          <SText variant="micro" color={Palette.textSubtle} style={{ textAlign: "center", marginTop: Space.md }}>
+            Soul AI {Constants.expoConfig?.version ?? ""}
+          </SText>
         </ScrollView>
       </SafeAreaView>
     </View>
@@ -559,6 +552,26 @@ export default function ProfileScreen() {
 }
 
 const styles = StyleSheet.create({
+  hero: {
+    gap: Space.lg,
+  },
+  heroTop: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Space.lg,
+  },
+  stats: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingTop: Space.md,
+    borderTopWidth: 1,
+    borderTopColor: Palette.border,
+  },
+  statDivider: {
+    width: 1,
+    height: 28,
+    backgroundColor: Palette.border,
+  },
   container: {
     flex: 1,
     backgroundColor: Palette.black,
@@ -573,17 +586,15 @@ const styles = StyleSheet.create({
     gap: Space.xs,
     paddingTop: Space.sm,
   },
-  avatarWrap: {
-    marginBottom: Space.md,
-  },
+  avatarWrap: {},
   avatar: {
-    width: 112,
-    height: 112,
-    borderRadius: 56,
+    width: 76,
+    height: 76,
+    borderRadius: 38,
     overflow: "hidden",
     backgroundColor: Palette.surfaceRaised,
-    borderWidth: 1,
-    borderColor: Palette.borderStrong,
+    borderWidth: 2,
+    borderColor: Palette.accent,
   },
   profileImage: {
     width: "100%",
@@ -591,18 +602,18 @@ const styles = StyleSheet.create({
     resizeMode: "cover",
   },
   initials: {
-    borderRadius: 56,
+    borderRadius: 38,
   },
   cameraBadge: {
     position: "absolute",
-    right: 0,
-    bottom: 0,
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    right: -2,
+    bottom: -2,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
     backgroundColor: Palette.accent,
-    borderWidth: 3,
-    borderColor: Palette.black,
+    borderWidth: 2,
+    borderColor: Palette.surface,
     alignItems: "center",
     justifyContent: "center",
   },

@@ -219,7 +219,7 @@ const styles = StyleSheet.create({
   recommendationBox: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: Palette.accentDeeper,
+    backgroundColor: accentA(0.12),
     borderWidth: 1,
     borderColor: accentA(0.16),
     borderRadius: Radius.md,
