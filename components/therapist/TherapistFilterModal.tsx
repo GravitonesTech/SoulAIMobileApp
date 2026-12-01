@@ -1,8 +1,7 @@
-import { Typography } from "@/constants/Typography";
-import { hp, moderateScale, normalize } from "@/utils/responsive";
+import { PillButton } from "@/components/soul";
+import { FontFamily, Palette, Radius, TextStyles } from "@/constants/theme";
 import { Feather } from "@expo/vector-icons";
 import Slider from "@react-native-community/slider";
-import { LinearGradient } from "expo-linear-gradient";
 import React, { useEffect, useState } from "react";
 import {
   Modal,
@@ -89,20 +88,25 @@ export const TherapistFilterModal = ({
   return (
     <>
       <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
-        <LinearGradient
-          colors={["#FFFFFF", "#E2F4FF"]}
-          start={{ x: 0.1, y: 0.1 }}
-          end={{ x: 1, y: 1 }}
-          style={styles.filterContainer}
-        >
+        <View style={styles.filterContainer}>
           <SafeAreaView style={styles.filterSafeArea} edges={["top", "bottom"]}>
             {/* Header */}
             <View style={styles.filterHeader}>
-              <TouchableOpacity onPress={onClose} activeOpacity={0.7}>
+              <TouchableOpacity
+                onPress={onClose}
+                activeOpacity={0.7}
+                hitSlop={12}
+                accessibilityRole="button"
+              >
                 <Text style={styles.cancelTextBtn}>Cancel</Text>
               </TouchableOpacity>
               <Text style={styles.filterTitle}>Filter</Text>
-              <TouchableOpacity onPress={handleClearAll} activeOpacity={0.7}>
+              <TouchableOpacity
+                onPress={handleClearAll}
+                activeOpacity={0.7}
+                hitSlop={12}
+                accessibilityRole="button"
+              >
                 <Text style={styles.clearTextBtn}>Clear All</Text>
               </TouchableOpacity>
             </View>
@@ -128,7 +132,7 @@ export const TherapistFilterModal = ({
                   }
                 >
                   <Text style={styles.dropdownValueText}>{tempFilters.therapy}</Text>
-                  <Feather name="chevron-down" size={normalize(20)} color="#A0A0A0" />
+                  <Feather name="chevron-down" size={20} color={Palette.textMuted} />
                 </TouchableOpacity>
               </View>
 
@@ -149,7 +153,7 @@ export const TherapistFilterModal = ({
                   }
                 >
                   <Text style={styles.dropdownValueText}>{tempFilters.availability}</Text>
-                  <Feather name="chevron-down" size={normalize(20)} color="#A0A0A0" />
+                  <Feather name="chevron-down" size={20} color={Palette.textMuted} />
                 </TouchableOpacity>
               </View>
 
@@ -165,9 +169,9 @@ export const TherapistFilterModal = ({
                     onValueChange={(val) =>
                       setTempFilters((prev) => ({ ...prev, experience: val }))
                     }
-                    minimumTrackTintColor="#3C61DD"
-                    maximumTrackTintColor="#E5E5EA"
-                    thumbTintColor="#3C61DD"
+                    minimumTrackTintColor={Palette.accent}
+                    maximumTrackTintColor={Palette.borderStrong}
+                    thumbTintColor={Palette.accent}
                     style={styles.slider}
                   />
                   <View style={styles.sliderLabelsRow}>
@@ -197,24 +201,23 @@ export const TherapistFilterModal = ({
                   }
                 >
                   <Text style={styles.dropdownValueText}>{tempFilters.rating}</Text>
-                  <Feather name="chevron-down" size={normalize(20)} color="#A0A0A0" />
+                  <Feather name="chevron-down" size={20} color={Palette.textMuted} />
                 </TouchableOpacity>
               </View>
             </ScrollView>
 
             {/* Apply Filter Button */}
-            <TouchableOpacity
-              style={styles.applyFilterBtn}
-              activeOpacity={0.95}
-              onPress={handleApply}
-            >
-              <View style={styles.checkCircle}>
-                <Feather name="check" size={normalize(14)} color="#3C61DD" />
-              </View>
-              <Text style={styles.applyFilterBtnText}>Apply Filter</Text>
-            </TouchableOpacity>
+            <View style={styles.applyBar}>
+              <PillButton
+                title="Apply filters"
+                icon="check"
+                size="lg"
+                fullWidth
+                onPress={handleApply}
+              />
+            </View>
           </SafeAreaView>
-        </LinearGradient>
+        </View>
       </Modal>
 
       {/* OPTION PICKER BOTTOM SHEET */}
@@ -231,8 +234,13 @@ export const TherapistFilterModal = ({
                 <View style={styles.pickerContent}>
                   <View style={styles.pickerHeader}>
                     <Text style={styles.pickerTitle}>{pickerConfig.title}</Text>
-                    <TouchableOpacity onPress={() => setPickerConfig(null)}>
-                      <Feather name="x" size={normalize(20)} color="#666" />
+                    <TouchableOpacity
+                      onPress={() => setPickerConfig(null)}
+                      hitSlop={12}
+                      accessibilityRole="button"
+                      accessibilityLabel="Close"
+                    >
+                      <Feather name="x" size={20} color={Palette.textMuted} />
                     </TouchableOpacity>
                   </View>
                   <ScrollView style={styles.pickerScroll} showsVerticalScrollIndicator={false}>
@@ -255,9 +263,7 @@ export const TherapistFilterModal = ({
                           >
                             {option}
                           </Text>
-                          {isSelected && (
-                            <Feather name="check" size={normalize(18)} color="#3C61DD" />
-                          )}
+                          {isSelected && <Feather name="check" size={18} color={Palette.accentFg} />}
                         </TouchableOpacity>
                       );
                     })}
@@ -275,6 +281,7 @@ export const TherapistFilterModal = ({
 const styles = StyleSheet.create({
   filterContainer: {
     flex: 1,
+    backgroundColor: Palette.black,
   },
   filterSafeArea: {
     flex: 1,
@@ -283,169 +290,132 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    paddingHorizontal: moderateScale(24),
-    marginTop: hp(2),
-    marginBottom: hp(3),
+    paddingHorizontal: 20,
+    minHeight: 56,
+    marginBottom: 12,
   },
   filterTitle: {
-    fontFamily: Typography.fonts.bold,
-    fontSize: normalize(20),
-    color: "#000",
+    ...TextStyles.title,
+    color: Palette.text,
   },
   cancelTextBtn: {
-    fontFamily: Typography.fonts.medium,
-    fontSize: normalize(16),
-    color: "#666",
+    fontFamily: FontFamily.medium,
+    fontSize: 16,
+    color: Palette.textMuted,
   },
   clearTextBtn: {
-    fontFamily: Typography.fonts.bold,
-    fontSize: normalize(16),
-    color: "#3C61DD",
+    fontFamily: FontFamily.semibold,
+    fontSize: 16,
+    color: Palette.accentFg,
   },
   filterScrollContent: {
-    paddingHorizontal: moderateScale(24),
-    paddingBottom: hp(12),
+    paddingHorizontal: 20,
+    paddingBottom: 32,
+    gap: 24,
   },
   filterFieldContainer: {
-    marginBottom: hp(3),
+    gap: 10,
   },
   filterFieldLabel: {
-    fontFamily: Typography.fonts.bold,
-    fontSize: normalize(12),
-    color: "#666",
-    marginBottom: hp(1.5),
-    letterSpacing: 0.5,
+    ...TextStyles.caption,
+    color: Palette.textMuted,
   },
   dropdownSelector: {
-    backgroundColor: "#FFF",
-    borderRadius: normalize(16),
+    backgroundColor: Palette.surface,
+    borderRadius: Radius.pill,
     borderWidth: 1,
-    borderColor: "#E5E5EA",
+    borderColor: Palette.borderStrong,
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    paddingVertical: moderateScale(16),
-    paddingHorizontal: moderateScale(18),
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.03,
-    shadowRadius: 6,
-    elevation: 1,
+    minHeight: 52,
+    paddingHorizontal: 20,
   },
   dropdownValueText: {
-    fontFamily: Typography.fonts.medium,
-    fontSize: normalize(15),
-    color: "#333",
+    fontFamily: FontFamily.medium,
+    fontSize: 16,
+    color: Palette.text,
   },
   sliderContainer: {
-    backgroundColor: "#FFF",
-    borderRadius: normalize(16),
+    backgroundColor: Palette.surface,
+    borderRadius: Radius.lg,
     borderWidth: 1,
-    borderColor: "#E5E5EA",
-    paddingVertical: moderateScale(16),
-    paddingHorizontal: moderateScale(18),
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.03,
-    shadowRadius: 6,
-    elevation: 1,
+    borderColor: Palette.border,
+    paddingVertical: 16,
+    paddingHorizontal: 18,
   },
   slider: {
     width: "100%",
-    height: hp(4),
+    height: 36,
   },
   sliderLabelsRow: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    marginTop: hp(0.5),
+    marginTop: 4,
   },
   sliderLimitText: {
-    fontFamily: Typography.fonts.regular,
-    fontSize: normalize(13),
-    color: "#999",
+    fontFamily: FontFamily.regular,
+    fontSize: 13,
+    color: Palette.textSubtle,
   },
   sliderValueMiddle: {
-    fontFamily: Typography.fonts.bold,
-    fontSize: normalize(14),
-    color: "#3C61DD",
+    fontFamily: FontFamily.semibold,
+    fontSize: 15,
+    color: Palette.accentFg,
   },
-  applyFilterBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "#3C61DD",
-    borderRadius: normalize(28),
-    paddingVertical: moderateScale(12),
-    paddingHorizontal: moderateScale(20),
-    position: "absolute",
-    bottom: hp(4),
-    right: moderateScale(24),
-    shadowColor: "#3C61DD",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 6,
-    elevation: 4,
-  },
-  checkCircle: {
-    width: normalize(24),
-    height: normalize(24),
-    borderRadius: normalize(12),
-    backgroundColor: "#FFF",
-    justifyContent: "center",
-    alignItems: "center",
-    marginRight: moderateScale(10),
-  },
-  applyFilterBtnText: {
-    fontFamily: Typography.fonts.bold,
-    fontSize: normalize(15),
-    color: "#FFF",
+  applyBar: {
+    paddingHorizontal: 20,
+    paddingTop: 12,
+    paddingBottom: 8,
   },
   pickerBackdrop: {
     flex: 1,
-    backgroundColor: "rgba(0,0,0,0.4)",
+    backgroundColor: "rgba(0,0,0,0.6)",
     justifyContent: "flex-end",
   },
   pickerContent: {
-    backgroundColor: "#FFF",
-    borderTopLeftRadius: normalize(24),
-    borderTopRightRadius: normalize(24),
-    maxHeight: hp(60),
-    paddingBottom: hp(4),
+    backgroundColor: Palette.surface,
+    borderTopLeftRadius: Radius.xl,
+    borderTopRightRadius: Radius.xl,
+    borderWidth: 1,
+    borderColor: Palette.border,
+    maxHeight: "60%",
+    paddingBottom: 32,
   },
   pickerHeader: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    paddingHorizontal: moderateScale(24),
-    paddingVertical: moderateScale(20),
+    paddingHorizontal: 24,
+    paddingVertical: 20,
     borderBottomWidth: 1,
-    borderBottomColor: "#F2F2F7",
+    borderBottomColor: Palette.border,
   },
   pickerTitle: {
-    fontFamily: Typography.fonts.bold,
-    fontSize: normalize(18),
-    color: "#000",
+    ...TextStyles.h2,
+    color: Palette.text,
   },
   pickerScroll: {
-    paddingHorizontal: moderateScale(24),
-    marginTop: hp(1),
+    paddingHorizontal: 24,
+    marginTop: 8,
   },
   pickerOption: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    paddingVertical: moderateScale(16),
+    minHeight: 52,
     borderBottomWidth: 1,
-    borderBottomColor: "#F8F8FA",
+    borderBottomColor: Palette.border,
   },
   pickerOptionSelected: {},
   pickerOptionText: {
-    fontFamily: Typography.fonts.regular,
-    fontSize: normalize(15),
-    color: "#333",
+    fontFamily: FontFamily.regular,
+    fontSize: 16,
+    color: Palette.textSoft,
   },
   pickerOptionTextSelected: {
-    fontFamily: Typography.fonts.bold,
-    color: "#3C61DD",
+    fontFamily: FontFamily.semibold,
+    color: Palette.accentFg,
   },
 });

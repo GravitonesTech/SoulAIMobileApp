@@ -57,6 +57,9 @@ export interface UserProfile {
   experience: Experience | null;
   support_types: SupportType[];
   response_styles: ResponseStyle[];
+  reminder_enabled?: boolean;
+  reminder_time?: string | null;
+  reminder_timezone?: string | null;
   profile_photo: string | null;
   assessment_submissions?: AssessmentSubmission[];
   personality_results?: any[];

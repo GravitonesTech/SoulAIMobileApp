@@ -1,6 +1,6 @@
+import { Palette } from "@/constants/theme";
 import { Typography } from "@/constants/Typography";
 import { normalize } from "@/utils/responsive";
-import { LinearGradient } from "expo-linear-gradient";
 import React from "react";
 import {
   ActivityIndicator,
@@ -38,7 +38,7 @@ export const AppButton = ({
 
   const renderContent = () => {
     if (isLoading) {
-      return <ActivityIndicator color={isSocial ? "#000000" : "#FFFFFF"} />;
+      return <ActivityIndicator color={Palette.ink} />;
     }
 
     return (
@@ -60,17 +60,11 @@ export const AppButton = ({
     return (
       <TouchableOpacity
         {...props}
-        style={[styles.baseButton, style]}
+        style={[styles.baseButton, styles.primaryButton, buttonDisabled && { opacity: 0.55 }, style]}
         activeOpacity={0.8}
         onPress={onPress}
         disabled={buttonDisabled}
       >
-        <LinearGradient
-          colors={["#3C61DD", "#3BC0EB"]}
-          start={{ x: 0, y: 0.5 }}
-          end={{ x: 1, y: 0.5 }}
-          style={StyleSheet.absoluteFill}
-        />
         {renderContent()}
       </TouchableOpacity>
     );
@@ -98,28 +92,27 @@ const styles = StyleSheet.create({
     paddingHorizontal: normalize(16),
     height: normalize(52),
     width: "100%",
-    borderRadius: normalize(12),
+    borderRadius: 999,
     overflow: "hidden",
   },
   primaryButton: {
-    backgroundColor: "#3C61DD",
+    backgroundColor: Palette.accent,
   },
   socialButton: {
-    backgroundColor: "rgba(255, 255, 255, 0.95)",
-    borderRadius: normalize(25),
+    backgroundColor: Palette.mist,
   },
   icon: {
     position: "absolute",
     left: normalize(24), // Put icon on the left edge as shown in Apple/Google buttons
   },
   baseText: {
-    fontFamily: Typography.fonts.medium,
+    fontFamily: Typography.fonts.semibold,
     fontSize: normalize(16),
   },
   primaryText: {
-    color: "#FFFFFF",
+    color: Palette.ink,
   },
   socialText: {
-    color: "#000000",
+    color: Palette.ink,
   },
 });

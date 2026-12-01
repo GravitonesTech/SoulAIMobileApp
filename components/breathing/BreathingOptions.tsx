@@ -1,5 +1,4 @@
-import { Typography } from "@/constants/Typography";
-import { hp, moderateScale, normalize } from "@/utils/responsive";
+import { FontFamily, Palette, Radius, Space, accentA } from "@/constants/theme";
 import React, { useEffect, useRef } from "react";
 import { ScrollView, StyleSheet, Text, TouchableOpacity } from "react-native";
 
@@ -35,6 +34,8 @@ export const BreathingOptions = ({
 
   if (step === 4) return null;
 
+  const disabled = isAnimating || isLoading;
+
   return (
     <ScrollView
       ref={scrollViewRef}
@@ -46,15 +47,14 @@ export const BreathingOptions = ({
       {options.map((option, index) => (
         <TouchableOpacity
           key={index}
-          style={[styles.optionChip, (isAnimating || isLoading) && styles.optionChipDisabled]}
+          style={[styles.optionChip, disabled && styles.optionChipDisabled]}
           onPress={() => onOptionSelect(option)}
-          disabled={isAnimating || isLoading}
+          disabled={disabled}
+          accessibilityRole="button"
+          accessibilityState={{ disabled }}
+          activeOpacity={0.8}
         >
-          <Text
-            style={[styles.optionText, (isAnimating || isLoading) && styles.optionTextDisabled]}
-          >
-            {option}
-          </Text>
+          <Text style={[styles.optionText, disabled && styles.optionTextDisabled]}>{option}</Text>
         </TouchableOpacity>
       ))}
     </ScrollView>
@@ -63,31 +63,34 @@ export const BreathingOptions = ({
 
 const styles = StyleSheet.create({
   optionsScroll: {
-    maxHeight: hp(8),
+    flexGrow: 0,
   },
   optionsScrollContent: {
-    paddingHorizontal: moderateScale(20),
-    gap: moderateScale(10),
+    paddingHorizontal: Space.screen,
+    paddingVertical: Space.sm,
+    gap: 10,
     alignItems: "center",
   },
   optionChip: {
-    paddingHorizontal: moderateScale(20),
-    paddingVertical: moderateScale(10),
-    borderRadius: normalize(25),
-    backgroundColor: "transparent",
+    minHeight: 44,
+    paddingHorizontal: 18,
+    borderRadius: Radius.pill,
+    backgroundColor: Palette.surface,
     borderWidth: 1,
-    borderColor: "#3C61DD",
+    borderColor: accentA(0.4),
+    alignItems: "center",
+    justifyContent: "center",
   },
   optionText: {
-    fontFamily: Typography.fonts.medium,
-    fontSize: normalize(14),
-    color: "#3C61DD",
+    fontFamily: FontFamily.semibold,
+    fontSize: 14,
+    color: Palette.accentFg,
   },
   optionChipDisabled: {
-    borderColor: "#A0A0A0",
+    borderColor: Palette.border,
     opacity: 0.6,
   },
   optionTextDisabled: {
-    color: "#A0A0A0",
+    color: Palette.textMuted,
   },
 });

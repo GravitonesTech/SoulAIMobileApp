@@ -1,6 +1,6 @@
-import { Typography } from "@/constants/Typography";
+import { EmptyState } from "@/components/illustrations";
+import { FontFamily, Palette, Radius, accentA } from "@/constants/theme";
 import { useAppSelector } from "@/store/hooks";
-import { hp, moderateScale, normalize } from "@/utils/responsive";
 import { Feather } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import React from "react";
@@ -13,6 +13,12 @@ interface GroupsListProps {
   onCreatePress: () => void;
   onRespondInvite?: (groupId: string, action: "ACCEPT" | "REJECT") => Promise<void>;
 }
+
+const INITIAL_TONES = [
+  { bg: Palette.accent, fg: Palette.accentInk },
+  { bg: Palette.mist, fg: Palette.ink },
+  { bg: Palette.accentDeep, fg: Palette.accent },
+];
 
 export const GroupsList: React.FC<GroupsListProps> = ({
   groups,
@@ -28,31 +34,42 @@ export const GroupsList: React.FC<GroupsListProps> = ({
     <View style={styles.groupsContainer}>
       {isLoading && groups.length === 0 ? (
         <View style={styles.centerContainer}>
-          <ActivityIndicator size="large" color="#3C61DD" />
+          <ActivityIndicator size="large" color={Palette.accentFg} />
           <Text style={styles.loadingText}>Fetching groups...</Text>
         </View>
       ) : groups.length === 0 ? (
-        <View style={styles.emptyContainer}>
-          <View style={styles.emptyIconCircle}>
-            <Feather name="message-square" size={normalize(40)} color="#3C61DD" />
-          </View>
-          <Text style={styles.emptyTitle}>No Group Chats Yet</Text>
-          <Text style={styles.emptySubtitle}>
-            You haven{"'"}t joined or created any group chats. Get started by creating one!
-          </Text>
-          <TouchableOpacity style={styles.emptyButton} onPress={onCreatePress} activeOpacity={0.8}>
-            <Text style={styles.emptyButtonText}>Create Group</Text>
-          </TouchableOpacity>
-        </View>
+        <EmptyState
+          illustration="community"
+          title="Heal together"
+          message="Start a private group with people you trust — Soul AI joins to guide the conversation."
+          actionLabel="Create a group"
+          actionIcon="plus"
+          onAction={onCreatePress}
+        />
       ) : (
         <View style={styles.groupsList}>
-          {groups.map((group) => {
+          {groups.map((group, index) => {
             const isReady = group.status === "READY";
             const isJoined = group.my_status === "JOINED";
 
             return (
               <View key={group.group_id} style={styles.groupCard}>
                 <View style={styles.groupCardHeader}>
+                  <View
+                    style={[
+                      styles.groupInitial,
+                      { backgroundColor: INITIAL_TONES[index % INITIAL_TONES.length].bg },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.groupInitialText,
+                        { color: INITIAL_TONES[index % INITIAL_TONES.length].fg },
+                      ]}
+                    >
+                      {(group.title || "?").trim().charAt(0).toUpperCase()}
+                    </Text>
+                  </View>
                   <Text style={styles.groupTitle} numberOfLines={1}>
                     {group.title}
                   </Text>
@@ -74,7 +91,7 @@ export const GroupsList: React.FC<GroupsListProps> = ({
                 </View>
 
                 <View style={styles.groupMembersSection}>
-                  <Feather name="users" size={normalize(14)} color="#8A8A8E" />
+                  <Feather name="users" size={14} color={Palette.textSubtle} />
                   <Text style={styles.groupMembersText} numberOfLines={2}>
                     {[...group.members]
                       .sort((a, b) => {
@@ -115,9 +132,10 @@ export const GroupsList: React.FC<GroupsListProps> = ({
                         } as any);
                       }}
                       activeOpacity={0.7}
+                      accessibilityRole="button"
                     >
                       <Text style={styles.chatNowButtonText}>Chat</Text>
-                      <Feather name="chevron-right" size={normalize(14)} color="#FFFFFF" />
+                      <Feather name="chevron-right" size={16} color={Palette.ink} />
                     </TouchableOpacity>
                   ) : group.my_status?.toUpperCase() === "PENDING" ? (
                     <View style={styles.inviteButtonsContainer}>
@@ -138,7 +156,7 @@ export const GroupsList: React.FC<GroupsListProps> = ({
                     </View>
                   ) : (
                     <View style={styles.waitingPlaceholderBadge}>
-                      <Feather name="clock" size={normalize(12)} color="#8A8A8E" />
+                      <Feather name="clock" size={13} color={Palette.textMuted} />
                       <Text style={styles.waitingPlaceholderText}>Waiting</Text>
                     </View>
                   )}
@@ -159,197 +177,200 @@ const styles = StyleSheet.create({
   centerContainer: {
     alignItems: "center",
     justifyContent: "center",
-    paddingVertical: hp(8),
+    paddingVertical: 64,
   },
   loadingText: {
-    fontFamily: Typography.fonts.medium,
-    fontSize: normalize(14),
-    color: "#666666",
-    marginTop: hp(1.5),
+    fontFamily: FontFamily.medium,
+    fontSize: 14,
+    color: Palette.textMuted,
+    marginTop: 12,
   },
   emptyContainer: {
     alignItems: "center",
     justifyContent: "center",
-    paddingVertical: hp(6),
-    paddingHorizontal: moderateScale(20),
+    paddingVertical: 48,
+    paddingHorizontal: 20,
   },
   emptyIconCircle: {
-    width: moderateScale(80),
-    height: moderateScale(80),
-    borderRadius: normalize(40),
-    backgroundColor: "rgba(60, 97, 221, 0.08)",
+    width: 72,
+    height: 72,
+    borderRadius: Radius.pill,
+    backgroundColor: Palette.surface,
+    borderWidth: 1,
+    borderColor: Palette.border,
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: hp(2.5),
+    marginBottom: 20,
   },
   emptyTitle: {
-    fontFamily: Typography.fonts.bold,
-    fontSize: normalize(18),
-    color: "#111111",
-    marginBottom: hp(1),
+    fontFamily: FontFamily.medium,
+    fontSize: 22,
+    color: Palette.text,
+    marginBottom: 8,
   },
   emptySubtitle: {
-    fontFamily: Typography.fonts.regular,
-    fontSize: normalize(14),
-    color: "#666666",
+    fontFamily: FontFamily.regular,
+    fontSize: 15,
+    color: Palette.textMuted,
     textAlign: "center",
-    lineHeight: normalize(20),
-    marginBottom: hp(3.5),
-  },
-  emptyButton: {
-    backgroundColor: "#3C61DD",
-    paddingHorizontal: moderateScale(24),
-    paddingVertical: moderateScale(12),
-    borderRadius: normalize(12),
-  },
-  emptyButtonText: {
-    fontFamily: Typography.fonts.bold,
-    fontSize: normalize(14),
-    color: "#FFFFFF",
+    lineHeight: 21,
+    marginBottom: 24,
   },
   groupsList: {
-    gap: hp(2),
+    gap: 12,
   },
   groupCard: {
-    backgroundColor: "#FFFFFF",
-    borderRadius: normalize(16),
-    borderColor: "#EAEAEA",
+    backgroundColor: Palette.surface,
+    borderRadius: 24,
+    borderColor: Palette.border,
     borderWidth: 1,
-    padding: moderateScale(16),
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.03,
-    shadowRadius: 8,
-    elevation: 1,
+    padding: 14,
   },
   groupCardHeader: {
     flexDirection: "row",
-    justifyContent: "space-between",
     alignItems: "center",
-    marginBottom: hp(1.2),
+    gap: 14,
+    marginBottom: 12,
+  },
+  groupInitial: {
+    width: 46,
+    height: 46,
+    borderRadius: 16,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  groupInitialText: {
+    fontFamily: FontFamily.semibold,
+    fontSize: 17,
   },
   groupTitle: {
-    fontFamily: Typography.fonts.bold,
-    fontSize: normalize(16),
-    color: "#111111",
+    fontFamily: FontFamily.semibold,
+    fontSize: 16,
+    color: Palette.text,
     flex: 1,
-    marginRight: moderateScale(10),
   },
   statusBadge: {
-    paddingHorizontal: moderateScale(8),
-    paddingVertical: moderateScale(4),
-    borderRadius: normalize(6),
+    paddingHorizontal: 10,
+    height: 26,
+    justifyContent: "center",
+    borderRadius: Radius.pill,
+    borderWidth: 1,
   },
   statusReady: {
-    backgroundColor: "rgba(52, 199, 89, 0.1)",
+    backgroundColor: accentA(0.12),
+    borderColor: accentA(0.3),
   },
   statusWaiting: {
-    backgroundColor: "rgba(255, 149, 0, 0.1)",
+    backgroundColor: Palette.surfaceRaised,
+    borderColor: Palette.borderStrong,
   },
   statusText: {
-    fontFamily: Typography.fonts.bold,
-    fontSize: normalize(11),
+    fontFamily: FontFamily.semibold,
+    fontSize: 12,
   },
   statusTextReady: {
-    color: "#34C759",
+    color: Palette.accentFg,
   },
   statusTextWaiting: {
-    color: "#FF9500",
+    color: Palette.textMuted,
   },
   groupMembersSection: {
     flexDirection: "row",
     alignItems: "center",
-    gap: moderateScale(6),
-    marginBottom: hp(1.8),
+    gap: 8,
+    marginBottom: 14,
   },
   groupMembersText: {
-    fontFamily: Typography.fonts.regular,
-    fontSize: normalize(13),
-    color: "#666666",
+    fontFamily: FontFamily.regular,
+    fontSize: 14,
+    color: Palette.textMuted,
     flex: 1,
   },
   groupCardFooter: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    borderTopWidth: 1,
-    borderTopColor: "#F5F5F5",
-    paddingTop: hp(1.5),
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: Palette.borderStrong,
+    paddingTop: 12,
   },
   myStatusWrapper: {
     flexDirection: "row",
     alignItems: "center",
+    flexShrink: 1,
   },
   myStatusLabel: {
-    fontFamily: Typography.fonts.regular,
-    fontSize: normalize(12),
-    color: "#8A8A8E",
+    fontFamily: FontFamily.regular,
+    fontSize: 13,
+    color: Palette.textSubtle,
   },
   myStatusValue: {
-    fontFamily: Typography.fonts.bold,
-    fontSize: normalize(12),
+    fontFamily: FontFamily.semibold,
+    fontSize: 13,
   },
   myStatusJoined: {
-    color: "#3C61DD",
+    color: Palette.accentFg,
   },
   myStatusPending: {
-    color: "#FF9500",
+    color: Palette.textSoft,
   },
   chatNowButton: {
-    backgroundColor: "#3C61DD",
+    backgroundColor: Palette.accent,
     flexDirection: "row",
     alignItems: "center",
-    gap: moderateScale(4),
-    paddingHorizontal: moderateScale(16),
-    paddingVertical: moderateScale(8),
-    borderRadius: normalize(8),
+    gap: 4,
+    paddingLeft: 18,
+    paddingRight: 14,
+    height: 44,
+    borderRadius: Radius.pill,
   },
   chatNowButtonText: {
-    fontFamily: Typography.fonts.bold,
-    fontSize: normalize(13),
-    color: "#FFFFFF",
+    fontFamily: FontFamily.semibold,
+    fontSize: 14,
+    color: Palette.ink,
   },
   waitingPlaceholderBadge: {
     flexDirection: "row",
     alignItems: "center",
-    gap: moderateScale(4),
-    backgroundColor: "#F2F3F7",
-    paddingHorizontal: moderateScale(10),
-    paddingVertical: moderateScale(6),
-    borderRadius: normalize(6),
+    gap: 6,
+    backgroundColor: Palette.surfaceRaised,
+    paddingHorizontal: 12,
+    height: 32,
+    borderRadius: Radius.pill,
   },
   waitingPlaceholderText: {
-    fontFamily: Typography.fonts.medium,
-    fontSize: normalize(12),
-    color: "#8A8A8E",
+    fontFamily: FontFamily.medium,
+    fontSize: 13,
+    color: Palette.textMuted,
   },
   inviteButtonsContainer: {
     flexDirection: "row",
-    gap: moderateScale(8),
+    gap: 8,
   },
   inviteButton: {
-    paddingHorizontal: moderateScale(14),
-    paddingVertical: moderateScale(8),
-    borderRadius: normalize(8),
+    paddingHorizontal: 18,
+    height: 44,
+    borderRadius: Radius.pill,
     alignItems: "center",
     justifyContent: "center",
-  },
-  rejectButton: {
-    backgroundColor: "#F2F3F7",
-    borderColor: "#EAEAEA",
     borderWidth: 1,
   },
+  rejectButton: {
+    backgroundColor: Palette.surface,
+    borderColor: Palette.borderStrong,
+  },
   acceptButton: {
-    backgroundColor: "#3C61DD",
+    backgroundColor: Palette.accent,
+    borderColor: Palette.accent,
   },
   rejectButtonText: {
-    fontFamily: Typography.fonts.bold,
-    fontSize: normalize(12),
-    color: "#666666",
+    fontFamily: FontFamily.semibold,
+    fontSize: 14,
+    color: Palette.text,
   },
   acceptButtonText: {
-    fontFamily: Typography.fonts.bold,
-    fontSize: normalize(12),
-    color: "#FFFFFF",
+    fontFamily: FontFamily.semibold,
+    fontSize: 14,
+    color: Palette.ink,
   },
 });

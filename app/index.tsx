@@ -1,17 +1,17 @@
 import { SocialButtons } from "@/components/auth/SocialButtons";
+import { GlowOrb, LogoMark, TopGlow } from "@/components/soul";
 import { SplashOverlay } from "@/components/splash/SplashOverlay";
 import { AppButton } from "@/components/ui/AppButton";
 import { CallIcon } from "@/components/ui/Icons";
 import { EntryAnimations } from "@/constants/Animations";
-import { Colors } from "@/constants/theme";
+import { Palette } from "@/constants/theme";
 import { Typography } from "@/constants/Typography";
 import { useFadeTransition } from "@/hooks/useFadeTransition";
 import { AuthService } from "@/utils/auth";
 import { hp, moderateScale, normalize } from "@/utils/responsive";
 import { Feather } from "@expo/vector-icons";
-import { LinearGradient } from "expo-linear-gradient";
-import { useLocalSearchParams, useRouter } from "expo-router";
-import { useEffect, useState } from "react";
+import { useFocusEffect, useLocalSearchParams, useNavigation, useRouter } from "expo-router";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -43,28 +43,48 @@ export default function AuthOptionsScreen() {
     checkUserSession();
   }, []);
 
+  const navigation = useNavigation();
+  const pendingRedirect = useRef(false);
+
   const handleSplashFinish = () => {
     if (authedUser) {
-      AuthService.navigateToCorrectScreen(authedUser);
+      // If a link or notification opened a screen on top of the splash (e.g. a call),
+      // don't wipe it — redirect only once the splash is the visible screen again.
+      if (navigation.isFocused()) AuthService.navigateToCorrectScreen(authedUser);
+      else pendingRedirect.current = true;
     } else {
       setShowSplash(false);
     }
   };
 
+  useFocusEffect(
+    useCallback(() => {
+      if (pendingRedirect.current && authedUser) {
+        pendingRedirect.current = false;
+        AuthService.navigateToCorrectScreen(authedUser);
+      }
+    }, [authedUser]),
+  );
+
   return (
     <View style={{ flex: 1 }}>
-      <LinearGradient
-        colors={[Colors.gradient.start, Colors.gradient.end]}
-        start={{ x: 1, y: 0 }}
-        end={{ x: 0, y: 1 }}
-        style={styles.container}
-      >
+      <View style={styles.container}>
+        {!showSplash && <TopGlow height={380} />}
         {!showSplash && (
           <Animated.View style={[{ flex: 1 }, animatedStyle]}>
             <SafeAreaView style={styles.safeArea}>
               <ScrollView contentContainerStyle={styles.scrollContainer} bounces={false}>
                 {/* Header (same as first screen) */}
                 <Animated.View entering={EntryAnimations.header} style={styles.header}>
+                  <View style={styles.brandMark}>
+                    <GlowOrb
+                      size={normalize(150)}
+                      intensity={0.45}
+                      pulse
+                      style={styles.brandGlow}
+                    />
+                    <LogoMark size={normalize(64)} />
+                  </View>
                   <Text style={styles.titleText}>Welcome to Soul AI</Text>
                 </Animated.View>
 
@@ -82,7 +102,7 @@ export default function AuthOptionsScreen() {
                   <AppButton
                     title="Phone Number"
                     variant="social"
-                    icon={<CallIcon size={normalize(22)} color="#000" />}
+                    icon={<CallIcon size={normalize(22)} color={Palette.ink} />}
                     style={styles.inputMargin}
                     onPress={() => navigateWithFade("/sendotp")}
                   />
@@ -90,7 +110,7 @@ export default function AuthOptionsScreen() {
                   <AppButton
                     title="Email"
                     variant="social"
-                    icon={<Feather name="mail" size={normalize(20)} color="#000" />}
+                    icon={<Feather name="mail" size={normalize(20)} color={Palette.ink} />}
                     style={styles.inputMargin}
                     onPress={() => navigateWithFade("/login")}
                   />
@@ -131,7 +151,7 @@ export default function AuthOptionsScreen() {
             </SafeAreaView>
           </Animated.View>
         )}
-      </LinearGradient>
+      </View>
 
       {/* Premium Custom Splash Overlay Component */}
       {showSplash && <SplashOverlay isReady={isSplashReady} onFinish={handleSplashFinish} />}
@@ -142,62 +162,69 @@ export default function AuthOptionsScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    backgroundColor: Palette.black,
   },
 
   scrollContainer: {
     flexGrow: 1,
     alignItems: "center",
-    paddingHorizontal: moderateScale(28),
-    paddingTop: moderateScale(48),
+    paddingHorizontal: moderateScale(24),
+    paddingTop: moderateScale(32),
     paddingBottom: moderateScale(12),
   },
   safeArea: {
     flex: 1,
   },
 
-  /* SAME HEADER STRUCTURE */
-  header: { marginTop: hp(6), alignItems: "center", marginBottom: hp(5) },
+  header: { marginTop: hp(4), alignItems: "center", marginBottom: hp(3) },
+
+  brandMark: {
+    width: normalize(96),
+    height: normalize(96),
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: hp(2.5),
+  },
+
+  brandGlow: {
+    position: "absolute",
+  },
 
   titleText: {
-    fontFamily: Typography.fonts.medium,
-    fontSize: Typography.sizes.title,
-    color: "#FFFFFF",
-    marginBottom: hp(3),
+    fontFamily: Typography.fonts.regular,
+    fontSize: normalize(32),
+    lineHeight: normalize(38),
+    letterSpacing: -0.5,
+    color: Palette.text,
     textAlign: "center",
-    textShadowColor: "rgba(0, 0, 0, 0.15)",
-    textShadowOffset: { width: 0, height: normalize(2) },
-    textShadowRadius: normalize(4),
   },
 
   subtitleText: {
     fontFamily: Typography.fonts.regular,
     fontSize: Typography.sizes.subtitle,
-    color: "#FFFFFF",
-    opacity: 0.9,
+    color: Palette.textMuted,
     textAlign: "center",
     lineHeight: normalize(22),
   },
 
   continueWithText: {
     fontFamily: Typography.fonts.medium,
-    fontSize: normalize(16),
-    color: "#FFFFFF",
-    marginTop: hp(5),
+    fontSize: normalize(14),
+    color: Palette.textSubtle,
+    marginTop: hp(2),
     marginBottom: hp(2),
     textAlign: "center",
   },
 
-  /* SAME AS formContainer */
   formContainer: {
     width: "100%",
     alignItems: "center",
   },
 
   inputMargin: {
-    marginBottom: hp(1),
+    marginBottom: hp(1.2),
   },
 
-  /* USED AS TERMS AREA */
   dividerContainer: {
     marginTop: normalize(8),
     paddingHorizontal: moderateScale(10),
@@ -205,16 +232,16 @@ const styles = StyleSheet.create({
   },
 
   termsText: {
-    fontSize: normalize(10),
-    color: "#DBE7FB",
+    fontFamily: Typography.fonts.regular,
+    fontSize: normalize(11),
+    color: Palette.textSubtle,
     textAlign: "center",
-    opacity: 0.7,
-    lineHeight: normalize(12),
+    lineHeight: normalize(16),
   },
 
   linkText: {
-    textDecorationLine: "underline",
-    fontFamily: Typography.fonts.bold,
+    color: Palette.accentFg,
+    fontFamily: Typography.fonts.semibold,
   },
 
   bottomLinkContainer: {
@@ -224,11 +251,13 @@ const styles = StyleSheet.create({
 
   bottomLinkText: {
     fontFamily: Typography.fonts.medium,
-    fontSize: normalize(16),
-    color: "#FFFFFF",
+    fontSize: normalize(15),
+    color: Palette.textMuted,
+    paddingVertical: normalize(12),
   },
 
   boldText: {
-    fontFamily: Typography.fonts.bold,
+    fontFamily: Typography.fonts.semibold,
+    color: Palette.accentFg,
   },
 });

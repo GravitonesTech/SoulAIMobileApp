@@ -1,23 +1,15 @@
 import { AppHeader } from "@/components/ui/AppHeader";
 import { AppInput } from "@/components/ui/AppInput";
 import { ENDPOINTS } from "@/constants/endpoints";
-import { Typography } from "@/constants/Typography";
+import { PillButton, SText } from "@/components/soul";
+import { FontFamily, Gradients, Palette, Radius, accentA } from "@/constants/theme";
 import { apiClient } from "@/utils/api";
-import { hp, moderateScale, normalize, wp } from "@/utils/responsive";
 import { toast } from "@/utils/toast";
 import { Feather } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
 import React, { useState } from "react";
-import {
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function AddPaymentMethodScreen() {
@@ -136,12 +128,7 @@ export default function AddPaymentMethodScreen() {
   };
 
   return (
-    <LinearGradient
-      colors={["#FFFFFF", "#E2F4FF"]}
-      start={{ x: 0.1, y: 0.1 }}
-      end={{ x: 1, y: 1 }}
-      style={styles.container}
-    >
+    <View style={styles.container}>
       <SafeAreaView style={styles.safeArea} edges={["top"]}>
         <AppHeader
           leftIcon="arrow-left"
@@ -161,7 +148,7 @@ export default function AddPaymentMethodScreen() {
           >
             {/* Virtual Credit Card */}
             <LinearGradient
-              colors={["#1F2B5B", "#101633"]}
+              colors={Gradients.accentCard}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 1 }}
               style={styles.virtualCard}
@@ -170,8 +157,8 @@ export default function AddPaymentMethodScreen() {
               <View style={styles.cardHeader}>
                 <Feather
                   name="wifi"
-                  size={normalize(22)}
-                  color="rgba(255,255,255,0.75)"
+                  size={22}
+                  color={Palette.accentFg}
                   style={styles.contactlessIcon}
                 />
               </View>
@@ -191,7 +178,9 @@ export default function AddPaymentMethodScreen() {
             </LinearGradient>
 
             {/* General Info Form Section */}
-            <Text style={styles.formSectionTitle}>GENERAL INFORMATION</Text>
+            <SText variant="h2" style={styles.formSectionTitle}>
+              Card details
+            </SText>
 
             <AppInput
               placeholder="Full Name"
@@ -230,7 +219,9 @@ export default function AddPaymentMethodScreen() {
             </View>
 
             {/* Billing Address Form Section */}
-            <Text style={styles.formSectionTitle}>BILLING ADDRESS</Text>
+            <SText variant="h2" style={styles.formSectionTitle}>
+              Billing address
+            </SText>
 
             <AppInput
               placeholder="Street Address"
@@ -261,33 +252,25 @@ export default function AddPaymentMethodScreen() {
             </View>
 
             {/* Submit Action Button */}
-            <TouchableOpacity
+            <PillButton
+              title={isSubmitting ? "Processing..." : "Add card"}
+              size="lg"
+              fullWidth
               onPress={handleAddCard}
               disabled={isSubmitting}
-              activeOpacity={0.8}
-              style={styles.submitBtnWrapper}
-            >
-              <LinearGradient
-                colors={["#3C61DD", "#43A4F3"]}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 0 }}
-                style={styles.submitBtn}
-              >
-                <Text style={styles.submitBtnText}>
-                  {isSubmitting ? "Processing..." : "Add Card"}
-                </Text>
-              </LinearGradient>
-            </TouchableOpacity>
+              style={styles.submitBtn}
+            />
           </ScrollView>
         </KeyboardAvoidingView>
       </SafeAreaView>
-    </LinearGradient>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    backgroundColor: Palette.black,
   },
   safeArea: {
     flex: 1,
@@ -296,21 +279,20 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   scrollContent: {
-    paddingHorizontal: moderateScale(20),
-    paddingBottom: hp(6),
+    paddingHorizontal: 20,
+    paddingBottom: 48,
   },
   virtualCard: {
     width: "100%",
-    height: hp(22),
-    borderRadius: normalize(16),
-    padding: moderateScale(20),
+    aspectRatio: 1.7,
+    borderRadius: Radius.lg,
+    borderWidth: 1,
+    borderColor: accentA(0.16),
+    padding: 22,
     justifyContent: "space-between",
-    marginVertical: hp(2),
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.15,
-    shadowRadius: 12,
-    elevation: 6,
+    marginTop: 8,
+    marginBottom: 8,
+    overflow: "hidden",
   },
   cardHeader: {
     flexDirection: "row",
@@ -328,67 +310,44 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   cardHolderLabel: {
-    fontFamily: Typography.fonts.bold,
-    fontSize: normalize(10),
-    color: "rgba(255,255,255,0.6)",
+    fontFamily: FontFamily.semibold,
+    fontSize: 12,
+    color: Palette.accentFg,
     letterSpacing: 0.8,
-    marginBottom: hp(0.5),
+    marginBottom: 6,
   },
   cardNoText: {
-    fontFamily: Typography.fonts.bold,
-    fontSize: normalize(16),
-    color: "#FFF",
-    letterSpacing: 1,
+    fontFamily: FontFamily.semibold,
+    fontSize: 18,
+    color: Palette.white,
+    letterSpacing: 1.2,
   },
   cardFooterRight: {
     alignItems: "flex-end",
-    gap: hp(0.6),
+    gap: 4,
   },
   cardExpiryText: {
-    fontFamily: Typography.fonts.bold,
-    fontSize: normalize(12),
-    color: "#FFF",
+    fontFamily: FontFamily.semibold,
+    fontSize: 14,
+    color: Palette.white,
     letterSpacing: 0.5,
   },
   formSectionTitle: {
-    fontFamily: Typography.fonts.bold,
-    fontSize: normalize(12),
-    color: "#666",
-    marginTop: hp(2.5),
-    marginBottom: hp(1.5),
-    letterSpacing: 0.5,
+    marginTop: 24,
+    marginBottom: 12,
   },
   inputSpacing: {
-    marginBottom: hp(1.5),
+    marginBottom: 10,
   },
   rowInputs: {
     flexDirection: "row",
-    gap: wp(4),
-    marginBottom: hp(1.5),
+    gap: 10,
+    marginBottom: 10,
   },
   flexHalf: {
     flex: 1,
   },
-  submitBtnWrapper: {
-    alignSelf: "flex-end",
-    marginTop: hp(3),
-    borderRadius: normalize(24),
-    overflow: "hidden",
-    shadowColor: "#3C61DD",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 4,
-  },
   submitBtn: {
-    height: normalize(48),
-    paddingHorizontal: moderateScale(28),
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  submitBtnText: {
-    fontFamily: Typography.fonts.bold,
-    fontSize: normalize(15),
-    color: "#FFF",
+    marginTop: 24,
   },
 });

@@ -1,9 +1,11 @@
-import React from "react";
-import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from "react-native";
-import { Feather } from "@expo/vector-icons";
-import { Typography } from "@/constants/Typography";
-import { hp, moderateScale, normalize } from "@/utils/responsive";
+import { Illustration, Skeleton } from "@/components/illustrations";
+import { Card, SText } from "@/components/soul";
+import { FontFamily, Gradients, Palette, Radius, fgA } from "@/constants/theme";
 import { Appointment } from "@/types/therapist";
+import { Feather } from "@expo/vector-icons";
+import { LinearGradient } from "expo-linear-gradient";
+import React from "react";
+import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 
 interface UpcomingAppointmentsProps {
   appointments: Appointment[];
@@ -12,161 +14,217 @@ interface UpcomingAppointmentsProps {
   onCancelSession: (appointment: Appointment) => void;
 }
 
+const initialsOf = (name: string) =>
+  name
+    .replace(/^Dr\.?\s+/i, "")
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase() ?? "")
+    .join("") || "?";
+
 export const UpcomingAppointments = ({
   appointments,
   isLoading,
   onJoinSession,
   onCancelSession,
 }: UpcomingAppointmentsProps) => {
+  if (isLoading) {
+    return (
+      <Skeleton height={112} radius={24} />
+    );
+  }
+
+  if (appointments.length === 0) {
+    return (
+      <Card style={styles.emptyCard}>
+        <Illustration name="calendar" size={84} glow={false} />
+        <View style={{ flex: 1, gap: 4 }}>
+          <SText variant="label">Nothing booked yet</SText>
+          <SText variant="caption" color={Palette.textMuted}>
+            When you&apos;re ready, pick a therapist below — sessions are private and online.
+          </SText>
+        </View>
+      </Card>
+    );
+  }
+
   return (
-    <View style={styles.section}>
-      <Text style={styles.sectionLabel}>UPCOMING APPOINTMENTS</Text>
-      {isLoading ? (
-        <View style={styles.loadingContainer}>
-          <ActivityIndicator size="small" color="#3C61DD" />
-        </View>
-      ) : appointments.length === 0 ? (
-        <View style={styles.appointmentEmptyCard}>
-          <Text style={styles.appointmentEmptyText}>No upcoming sessions scheduled.</Text>
-        </View>
-      ) : (
-        appointments.map((appointment) => (
-          <View key={appointment.id} style={[styles.appointmentCard, { marginBottom: hp(1.5) }]}>
-            <View style={styles.appointmentHeader}>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.therapistName}>{appointment.therapist_name}</Text>
-                <Text style={styles.sessionInfo}>
-                  {appointment.therapist_specialization &&
-                  appointment.therapist_specialization.length > 0
-                    ? appointment.therapist_specialization.join(", ")
-                    : "Therapy Session"}
-                </Text>
-              </View>
-              <View style={{ alignItems: "flex-end", marginLeft: moderateScale(10) }}>
-                <Text style={styles.appointmentTime}>{appointment.appointment_date}</Text>
-                <Text
-                  style={[styles.sessionInfo, { color: "#3C61DD", marginTop: hp(0.2) }]}
-                  numberOfLines={1}
-                >
-                  {appointment.time_slot}
-                </Text>
-              </View>
+    <View style={styles.list}>
+      {appointments.map((appointment) => (
+        <View key={appointment.id} style={styles.card}>
+          <LinearGradient
+            colors={Gradients.session}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={StyleSheet.absoluteFill}
+          />
+          <View pointerEvents="none" style={styles.glow} />
+
+          <View style={styles.header}>
+            <View style={styles.avatar}>
+              {appointment.therapist_photo ? (
+                <Image source={{ uri: appointment.therapist_photo }} style={styles.avatarImg} />
+              ) : (
+                <Text style={styles.avatarText}>{initialsOf(appointment.therapist_name)}</Text>
+              )}
             </View>
-
-            <TouchableOpacity style={styles.actionRow} onPress={() => onJoinSession(appointment)}>
-              <View style={styles.actionLeft}>
-                <Feather name="video" size={normalize(20)} color="#3C61DD" />
-                <Text style={[styles.actionText, { color: "#3C61DD" }]}>Join Session</Text>
-              </View>
-              <Feather name="chevron-right" size={normalize(18)} color="#3C61DD" />
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={[styles.actionRow, styles.noBorder]}
-              onPress={() => onCancelSession(appointment)}
-            >
-              <View style={styles.actionLeft}>
-                <Feather name="alert-circle" size={normalize(20)} color="#E53935" />
-                <Text style={[styles.actionText, styles.cancelText]}>Cancel Session</Text>
-              </View>
-              <Feather name="chevron-right" size={normalize(18)} color="#A0A0A0" />
-            </TouchableOpacity>
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={styles.eyebrow}>Upcoming</Text>
+              <Text style={styles.name} numberOfLines={1}>
+                {appointment.therapist_name}
+              </Text>
+              <Text style={styles.spec} numberOfLines={1}>
+                {appointment.therapist_specialization &&
+                appointment.therapist_specialization.length > 0
+                  ? appointment.therapist_specialization.join(", ")
+                  : "Therapy session"}
+              </Text>
+            </View>
+            <View style={{ alignItems: "flex-end", maxWidth: "36%" }}>
+              <Text style={styles.when}>{appointment.appointment_date}</Text>
+              <Text style={styles.when} numberOfLines={1}>
+                {appointment.time_slot}
+              </Text>
+            </View>
           </View>
-        ))
-      )}
+
+          <View style={styles.actions}>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => onCancelSession(appointment)}
+              style={({ pressed }) => [styles.btn, styles.btnGhost, pressed && { opacity: 0.85 }]}
+            >
+              <Text style={styles.btnGhostText}>Cancel</Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => onJoinSession(appointment)}
+              style={({ pressed }) => [styles.btn, styles.btnSolid, pressed && { opacity: 0.85 }]}
+            >
+              <Feather name="video" size={16} color={Palette.white} />
+              <Text style={styles.btnSolidText}>Join video</Text>
+            </Pressable>
+          </View>
+        </View>
+      ))}
     </View>
   );
 };
 
 const styles = StyleSheet.create({
-  section: {
-    marginBottom: hp(3),
-  },
-  sectionLabel: {
-    fontFamily: Typography.fonts.medium,
-    fontSize: normalize(12),
-    color: "#666",
-    marginBottom: hp(1.5),
-    letterSpacing: 0.5,
-  },
   loadingContainer: {
-    paddingVertical: hp(4),
+    paddingVertical: 24,
     justifyContent: "center",
     alignItems: "center",
   },
-  appointmentEmptyCard: {
-    backgroundColor: "#FFF",
-    borderRadius: normalize(16),
-    padding: moderateScale(20),
-    alignItems: "center",
-    justifyContent: "center",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 10,
-    elevation: 2,
-  },
-  appointmentEmptyText: {
-    fontFamily: Typography.fonts.regular,
-    fontSize: normalize(14),
-    color: "#666",
-    textAlign: "center",
-  },
-  appointmentCard: {
-    backgroundColor: "#FFF",
-    borderRadius: normalize(16),
-    padding: moderateScale(16),
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 10,
-    elevation: 2,
-  },
-  appointmentHeader: {
+  emptyCard: {
     flexDirection: "row",
-    justifyContent: "space-between",
-    marginBottom: hp(2),
+    alignItems: "center",
+    gap: 12,
   },
-  therapistName: {
-    fontFamily: Typography.fonts.bold,
-    fontSize: normalize(16),
-    color: "#000",
+  emptyIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: Palette.accentDeep,
+    alignItems: "center",
+    justifyContent: "center",
   },
-  sessionInfo: {
-    fontFamily: Typography.fonts.regular,
-    fontSize: normalize(13),
-    color: "#666",
-    marginTop: hp(0.5),
+  list: {
+    gap: 12,
   },
-  appointmentTime: {
-    fontFamily: Typography.fonts.medium,
-    fontSize: normalize(12),
-    lineHeight: normalize(18),
-    color: "#E53935",
+  card: {
+    borderRadius: Radius.lg,
+    overflow: "hidden",
+    padding: 18,
+    gap: 16,
+    borderWidth: 1,
+    borderColor: "rgba(219,239,144,0.2)",
+  },
+  glow: {
+    position: "absolute",
+    right: -50,
+    bottom: -60,
+    width: 200,
+    height: 200,
+    borderRadius: 100,
+    backgroundColor: "rgba(219,239,144,0.22)",
+  },
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+  },
+  avatar: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: "rgba(0,0,0,0.35)",
+    alignItems: "center",
+    justifyContent: "center",
+    overflow: "hidden",
+  },
+  avatarImg: {
+    width: "100%",
+    height: "100%",
+  },
+  avatarText: {
+    fontFamily: FontFamily.semibold,
+    fontSize: 16,
+    color: Palette.white,
+  },
+  eyebrow: {
+    fontFamily: FontFamily.semibold,
+    fontSize: 13,
+    color: "#E1EDB4",
+  },
+  name: {
+    fontFamily: FontFamily.semibold,
+    fontSize: 18,
+    color: Palette.white,
+  },
+  spec: {
+    fontFamily: FontFamily.regular,
+    fontSize: 13,
+    color: "#E1EDB4",
+  },
+  when: {
+    fontFamily: FontFamily.semibold,
+    fontSize: 14,
+    lineHeight: 19,
+    color: Palette.white,
     textAlign: "right",
   },
-  actionRow: {
+  actions: {
+    flexDirection: "row",
+    gap: 8,
+  },
+  btn: {
+    flex: 1,
+    height: 46,
+    borderRadius: Radius.pill,
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
-    paddingVertical: moderateScale(14),
-    borderTopWidth: 1,
-    borderTopColor: "rgba(0,0,0,0.05)",
+    justifyContent: "center",
+    gap: 8,
   },
-  noBorder: {
-    borderTopWidth: 1,
+  btnGhost: {
+    borderWidth: 1,
+    borderColor: fgA(0.3),
+    backgroundColor: "rgba(0,0,0,0.2)",
   },
-  actionLeft: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: moderateScale(12),
+  btnGhostText: {
+    fontFamily: FontFamily.semibold,
+    fontSize: 15,
+    color: Palette.white,
   },
-  actionText: {
-    fontFamily: Typography.fonts.medium,
-    fontSize: normalize(14),
-    color: "#000",
+  btnSolid: {
+    backgroundColor: Palette.black,
   },
-  cancelText: {
-    color: "#E53935",
+  btnSolidText: {
+    fontFamily: FontFamily.bold,
+    fontSize: 15,
+    color: Palette.white,
   },
 });

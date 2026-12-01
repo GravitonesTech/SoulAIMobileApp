@@ -1,5 +1,5 @@
-import { Typography } from "@/constants/Typography";
-import { hp, moderateScale, normalize, wp } from "@/utils/responsive";
+import { FontFamily, Palette, Radius } from "@/constants/theme";
+import { hp } from "@/utils/responsive";
 import React from "react";
 import {
   Modal,
@@ -29,7 +29,8 @@ export function RenameModal({ visible, value, onChangeText, onClose, onSave }: R
             value={value}
             onChangeText={onChangeText}
             placeholder="Enter a new name"
-            placeholderTextColor="#A0A0A0"
+            placeholderTextColor={Palette.textSubtle}
+            selectionColor={Palette.accent}
             style={styles.renameInput}
             autoFocus
           />
@@ -58,61 +59,63 @@ export function RenameModal({ visible, value, onChangeText, onClose, onSave }: R
 const styles = StyleSheet.create({
   menuBackdrop: {
     flex: 1,
-    backgroundColor: "rgba(255, 255, 255, 0.75)",
+    backgroundColor: "rgba(0,0,0,0.7)",
   },
   renameCard: {
-    marginHorizontal: wp(5.3),
+    marginHorizontal: 20,
     marginTop: hp(27),
-    backgroundColor: "#FFFFFF",
-    borderRadius: normalize(16),
-    padding: moderateScale(16),
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.18,
-    shadowRadius: 20,
-    elevation: 8,
+    backgroundColor: Palette.surface,
+    borderRadius: Radius.lg,
+    borderWidth: 1,
+    borderColor: Palette.borderStrong,
+    padding: 20,
   },
   renameTitle: {
-    fontFamily: Typography.fonts.medium,
-    fontSize: normalize(16),
-    color: "#111111",
-    marginBottom: hp(1),
+    fontFamily: FontFamily.medium,
+    fontSize: 20,
+    color: Palette.text,
+    marginBottom: 14,
   },
   renameInput: {
-    height: moderateScale(46),
-    borderRadius: normalize(12),
-    paddingHorizontal: moderateScale(12),
+    height: 52,
+    borderRadius: Radius.pill,
+    paddingHorizontal: 20,
+    backgroundColor: Palette.surfaceRaised,
     borderWidth: 1,
-    borderColor: "rgba(0,0,0,0.08)",
-    fontFamily: Typography.fonts.regular,
-    fontSize: normalize(14),
-    color: "#111111",
+    borderColor: Palette.borderStrong,
+    fontFamily: FontFamily.regular,
+    fontSize: 16,
+    color: Palette.text,
   },
   renameButtons: {
     flexDirection: "row",
     justifyContent: "flex-end",
-    gap: moderateScale(8),
-    marginTop: hp(1.7),
+    gap: 10,
+    marginTop: 18,
   },
   renameBtn: {
-    paddingHorizontal: moderateScale(14),
-    paddingVertical: moderateScale(10),
-    borderRadius: normalize(12),
-    minWidth: moderateScale(90),
+    height: 48,
+    paddingHorizontal: 22,
+    borderRadius: Radius.pill,
+    minWidth: 96,
     alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1,
   },
   renameBtnPrimary: {
-    backgroundColor: "#3C61DD",
+    backgroundColor: Palette.accent,
+    borderColor: Palette.accent,
   },
   renameBtnSecondary: {
-    backgroundColor: "rgba(60, 97, 221, 0.08)",
+    backgroundColor: Palette.surface,
+    borderColor: Palette.borderStrong,
   },
   renameBtnText: {
-    fontFamily: Typography.fonts.medium,
-    fontSize: normalize(14),
-    color: "#FFFFFF",
+    fontFamily: FontFamily.semibold,
+    fontSize: 16,
+    color: Palette.ink,
   },
   renameBtnTextSecondary: {
-    color: "#3C61DD",
+    color: Palette.text,
   },
 });

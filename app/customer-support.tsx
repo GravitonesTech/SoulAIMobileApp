@@ -1,10 +1,10 @@
 import { AppButton } from "@/components/ui/AppButton";
 import { AppInput } from "@/components/ui/AppInput";
+import { FontFamily, Palette, Radius } from "@/constants/theme";
 import { Typography } from "@/constants/Typography";
 import { hp, moderateScale, normalize } from "@/utils/responsive";
 import { toast } from "@/utils/toast";
 import { Feather } from "@expo/vector-icons";
-import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
 import React, { useState } from "react";
 import {
@@ -56,12 +56,7 @@ export default function CustomerSupportScreen() {
   };
 
   return (
-    <LinearGradient
-      colors={["#FFFFFF", "#E2F4FF"]}
-      start={{ x: 0.1, y: 0.1 }}
-      end={{ x: 1, y: 1 }}
-      style={styles.container}
-    >
+    <View style={styles.container}>
       <SafeAreaView style={styles.safeArea}>
         <KeyboardAvoidingView
           behavior={Platform.OS === "ios" ? "padding" : "height"}
@@ -75,8 +70,10 @@ export default function CustomerSupportScreen() {
                   style={styles.backButton}
                   onPress={() => router.back()}
                   activeOpacity={0.7}
+                  accessibilityRole="button"
+                  accessibilityLabel="Go back"
                 >
-                  <Feather name="arrow-left" size={normalize(24)} color="#3C61DD" />
+                  <Feather name="arrow-left" size={normalize(20)} color={Palette.text} />
                 </TouchableOpacity>
                 <Text style={styles.headerTitle}>Customer Support</Text>
                 <View style={styles.headerPlaceholder} />
@@ -95,7 +92,9 @@ export default function CustomerSupportScreen() {
                 {/* Direct Contact Cards */}
                 <View style={styles.contactContainer}>
                   <View style={styles.contactCard}>
-                    <Feather name="mail" size={normalize(20)} color="#3C61DD" />
+                    <View style={styles.contactIcon}>
+                      <Feather name="mail" size={normalize(18)} color={Palette.accentFg} />
+                    </View>
                     <View style={styles.contactDetails}>
                       <Text style={styles.contactLabel}>Email Us</Text>
                       <Text style={styles.contactValue}>support@soulai.com</Text>
@@ -103,7 +102,9 @@ export default function CustomerSupportScreen() {
                   </View>
 
                   <View style={styles.contactCard}>
-                    <Feather name="phone" size={normalize(20)} color="#3C61DD" />
+                    <View style={styles.contactIcon}>
+                      <Feather name="phone" size={normalize(18)} color={Palette.accentFg} />
+                    </View>
                     <View style={styles.contactDetails}>
                       <Text style={styles.contactLabel}>Call Us</Text>
                       <Text style={styles.contactValue}>+1 (800) 123-4567</Text>
@@ -130,7 +131,7 @@ export default function CustomerSupportScreen() {
                       onChangeText={setDescription}
                       multiline
                       numberOfLines={6}
-                      placeholderTextColor="#8A8A8E"
+                      placeholderTextColor={Palette.textSubtle}
                       style={styles.textarea}
                       textAlignVertical="top"
                     />
@@ -148,13 +149,14 @@ export default function CustomerSupportScreen() {
           </TouchableWithoutFeedback>
         </KeyboardAvoidingView>
       </SafeAreaView>
-    </LinearGradient>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    backgroundColor: Palette.black,
   },
   safeArea: {
     flex: 1,
@@ -169,79 +171,92 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: moderateScale(16),
-    height: normalize(56),
+    paddingHorizontal: moderateScale(20),
+    paddingVertical: moderateScale(12),
   },
   backButton: {
-    padding: normalize(8),
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: Palette.surface,
+    borderWidth: 1,
+    borderColor: Palette.borderStrong,
     justifyContent: "center",
     alignItems: "center",
   },
   headerTitle: {
-    fontFamily: Typography.fonts.medium,
-    fontSize: normalize(20),
-    color: "#3C61DD",
+    fontFamily: FontFamily.semibold,
+    fontSize: normalize(18),
+    color: Palette.text,
     textAlign: "center",
   },
   headerPlaceholder: {
-    width: normalize(40),
+    width: 44,
   },
   scrollContent: {
-    paddingHorizontal: moderateScale(24),
+    paddingHorizontal: moderateScale(20),
     paddingBottom: hp(4),
   },
   introTitle: {
-    fontFamily: Typography.fonts.bold,
-    fontSize: normalize(24),
-    color: "#3C61DD",
-    marginTop: hp(2),
+    fontFamily: FontFamily.regular,
+    fontSize: normalize(30),
+    lineHeight: normalize(36),
+    letterSpacing: -0.4,
+    color: Palette.text,
+    marginTop: hp(1.5),
     marginBottom: hp(1),
   },
   introSubtitle: {
     fontFamily: Typography.fonts.regular,
-    fontSize: normalize(14),
-    color: "#555555",
-    lineHeight: normalize(20),
+    fontSize: normalize(15),
+    color: Palette.textMuted,
+    lineHeight: normalize(21),
     marginBottom: hp(3),
   },
   contactContainer: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginBottom: hp(4),
-    gap: moderateScale(12),
+    gap: moderateScale(10),
+    marginBottom: hp(3),
   },
   contactCard: {
-    flex: 1,
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "rgba(255, 255, 255, 0.8)",
+    backgroundColor: Palette.surface,
     borderWidth: 1,
-    borderColor: "rgba(255, 255, 255, 0.65)",
-    borderRadius: normalize(12),
-    paddingVertical: normalize(12),
-    paddingHorizontal: normalize(12),
-    gap: moderateScale(10),
+    borderColor: Palette.border,
+    borderRadius: Radius.md,
+    paddingVertical: moderateScale(12),
+    paddingHorizontal: moderateScale(14),
+    gap: moderateScale(12),
+  },
+  contactIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: Radius.sm,
+    backgroundColor: Palette.surfaceRaised,
+    alignItems: "center",
+    justifyContent: "center",
   },
   contactDetails: {
     flex: 1,
   },
   contactLabel: {
-    fontFamily: Typography.fonts.regular,
-    fontSize: normalize(11),
-    color: "#8A8A8E",
+    fontFamily: FontFamily.medium,
+    fontSize: normalize(12),
+    color: Palette.textMuted,
   },
   contactValue: {
-    fontFamily: Typography.fonts.medium,
-    fontSize: normalize(12),
-    color: "#3C61DD",
+    fontFamily: FontFamily.semibold,
+    fontSize: normalize(15),
+    color: Palette.text,
+    marginTop: 2,
   },
   formContainer: {
     width: "100%",
   },
   formLabel: {
-    fontFamily: Typography.fonts.medium,
+    fontFamily: FontFamily.semibold,
     fontSize: normalize(14),
-    color: "#3C61DD",
+    color: Palette.textSoft,
     marginBottom: hp(1),
     marginTop: hp(1.5),
   },
@@ -249,12 +264,12 @@ const styles = StyleSheet.create({
     marginBottom: hp(1.5),
   },
   textareaContainer: {
-    backgroundColor: "rgba(255, 255, 255, 0.8)",
+    backgroundColor: Palette.surface,
     borderWidth: 1,
-    borderColor: "rgba(255, 255, 255, 0.65)",
-    borderRadius: normalize(12),
-    paddingHorizontal: normalize(12),
-    paddingVertical: normalize(12),
+    borderColor: Palette.borderStrong,
+    borderRadius: Radius.md,
+    paddingHorizontal: moderateScale(16),
+    paddingVertical: moderateScale(14),
     height: normalize(150),
     marginBottom: hp(3),
   },
@@ -262,7 +277,7 @@ const styles = StyleSheet.create({
     flex: 1,
     fontFamily: Typography.fonts.regular,
     fontSize: normalize(16),
-    color: "#333333",
+    color: Palette.text,
     height: "100%",
   },
   submitButton: {

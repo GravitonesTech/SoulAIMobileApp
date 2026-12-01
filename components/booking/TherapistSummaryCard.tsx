@@ -1,8 +1,9 @@
-import { Typography } from "@/constants/Typography";
+import { UserInitialsAvatar } from "@/components/ui/UserInitialsAvatar";
+import { FontFamily, Palette, Radius } from "@/constants/theme";
 import { Therapist } from "@/types/therapist";
-import { hp, moderateScale, normalize } from "@/utils/responsive";
+import { Feather } from "@expo/vector-icons";
 import React from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Image, StyleSheet, Text, View } from "react-native";
 
 interface TherapistSummaryCardProps {
   therapist: Therapist;
@@ -52,12 +53,28 @@ export const TherapistSummaryCard: React.FC<TherapistSummaryCardProps> = ({
 }) => {
   return (
     <View style={styles.therapistCard}>
-      <View style={styles.therapistLeft}>
-        <Text style={styles.therapistName}>{therapist.full_name}</Text>
-        <Text style={styles.sessionDuration}>30 minutes Session</Text>
+      <View style={styles.topRow}>
+        <View style={styles.avatar}>
+          {therapist.profile_photo ? (
+            <Image source={{ uri: therapist.profile_photo }} style={styles.avatarImg} />
+          ) : (
+            <UserInitialsAvatar
+              name={therapist.full_name}
+              textSize={18}
+              style={{ borderRadius: 24 }}
+            />
+          )}
+        </View>
+        <View style={styles.therapistLeft}>
+          <Text style={styles.therapistName} numberOfLines={1}>
+            {therapist.full_name}
+          </Text>
+          <Text style={styles.sessionDuration}>30 minutes Session</Text>
+        </View>
       </View>
       {selectedSlot && (
-        <View style={styles.therapistRight}>
+        <View style={styles.slotRow}>
+          <Feather name="calendar" size={16} color={Palette.accentText} />
           <Text style={styles.slotText}>
             {getSlotFormattedDate(selectedSlot.day, selectedSlot.slot, selectedSlot.date)}
           </Text>
@@ -69,41 +86,53 @@ export const TherapistSummaryCard: React.FC<TherapistSummaryCardProps> = ({
 
 const styles = StyleSheet.create({
   therapistCard: {
+    backgroundColor: Palette.mist,
+    borderRadius: Radius.lg,
+    padding: 16,
+    gap: 12,
+  },
+  topRow: {
     flexDirection: "row",
-    justifyContent: "space-between",
     alignItems: "center",
-    backgroundColor: "#FFF",
-    borderRadius: normalize(16),
-    padding: moderateScale(16),
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 8,
-    elevation: 1,
-    marginBottom: hp(3),
+    gap: 12,
+  },
+  avatar: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    overflow: "hidden",
+    backgroundColor: Palette.ink,
+  },
+  avatarImg: {
+    width: "100%",
+    height: "100%",
   },
   therapistLeft: {
     flex: 1,
+    gap: 2,
   },
   therapistName: {
-    fontFamily: Typography.fonts.bold,
-    fontSize: normalize(16),
-    color: "#000",
+    fontFamily: FontFamily.semibold,
+    fontSize: 18,
+    color: Palette.ink,
   },
   sessionDuration: {
-    fontFamily: Typography.fonts.regular,
-    fontSize: normalize(13),
-    color: "#666",
-    marginTop: hp(0.4),
+    fontFamily: FontFamily.regular,
+    fontSize: 14,
+    color: Palette.inkMuted,
   },
-  therapistRight: {
-    alignItems: "flex-end",
-    marginLeft: moderateScale(10),
+  slotRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: "#E4E4EA",
   },
   slotText: {
-    fontFamily: Typography.fonts.bold,
-    fontSize: normalize(12),
-    color: "#E53935",
-    textAlign: "right",
+    flex: 1,
+    fontFamily: FontFamily.bold,
+    fontSize: 14,
+    color: Palette.accentText,
   },
 });

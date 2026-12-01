@@ -1,45 +1,43 @@
-import React from "react";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { PillButton, TopGlow } from "@/components/soul";
+import { FontFamily, Palette, TextStyles } from "@/constants/theme";
 import { useRouter } from "expo-router";
-import { LinearGradient } from "expo-linear-gradient";
-import { hp, normalize, wp } from "@/utils/responsive";
-import { Typography } from "@/constants/Typography";
+import { Illustration } from "@/components/illustrations";
+import * as Haptics from "expo-haptics";
+import React, { useEffect } from "react";
+import { StyleSheet, Text, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function BookingSuccessScreen() {
+  useEffect(() => {
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+  }, []);
   const router = useRouter();
 
   const handleContinue = () => {
     // Navigate back to human therapists screen (where the appointments list is housed)
-    router.replace("/(drawer)/human-therapists");
+    router.replace("/(tabs)/human-therapists");
   };
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.content}>
-        {/* Confirmed Details */}
-        <View style={styles.textContainer}>
-          <Text style={styles.title}>Session Confirmed!</Text>
-          <Text style={styles.subtitle}>
-            {"Your payment is successful! We've added new consultation appointment."}
-          </Text>
-        </View>
+    <View style={styles.root}>
+      <TopGlow />
+      <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
+        <View style={styles.content}>
+          <Illustration name="calendar" size={260} animated />
 
-        {/* Continue Button */}
-        <TouchableOpacity
-          activeOpacity={0.85}
-          onPress={handleContinue}
-          style={styles.buttonWrapper}
-        >
-          <LinearGradient
-            colors={["#3C61DD", "#5D85F3"]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 0 }}
-            style={styles.button}
-          >
-            <Text style={styles.buttonText}>Continue</Text>
-          </LinearGradient>
-        </TouchableOpacity>
+          {/* Confirmed Details */}
+          <View style={styles.textContainer}>
+            <Text style={styles.title} accessibilityRole="header">
+              Session confirmed
+            </Text>
+            <Text style={styles.subtitle}>
+              {"Payment received. You'll find this session under Upcoming on the Therapists tab — join from there when it's time."}
+            </Text>
+          </View>
+
+          {/* Continue Button */}
+          <PillButton title="Continue" size="lg" fullWidth onPress={handleContinue} />
+        </View>
 
         {/* Footer Policy Text */}
         <Text style={styles.footerText}>
@@ -53,76 +51,69 @@ export default function BookingSuccessScreen() {
           </Text>
           , which explains how to opt out of offers and promos.
         </Text>
-      </View>
-    </SafeAreaView>
+      </SafeAreaView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+    backgroundColor: Palette.black,
+  },
   container: {
     flex: 1,
-    backgroundColor: "#F3F7FE",
   },
   content: {
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    paddingHorizontal: wp(8),
+    paddingHorizontal: 24,
   },
-  textContainer: {
+  orbWrap: {
+    width: 200,
+    height: 200,
     alignItems: "center",
-    marginBottom: hp(6),
+    justifyContent: "center",
+    marginBottom: 24,
   },
-  title: {
-    fontFamily: Typography.fonts.bold,
-    fontSize: normalize(28),
-    color: "#3C61DD",
-    textAlign: "center",
-    marginBottom: hp(2),
-  },
-  subtitle: {
-    fontFamily: Typography.fonts.regular,
-    fontSize: normalize(15),
-    color: "#8FA3DF",
-    textAlign: "center",
-    lineHeight: normalize(22),
-    paddingHorizontal: wp(4),
-  },
-  buttonWrapper: {
-    width: "100%",
-    borderRadius: normalize(12),
-    overflow: "hidden",
-    marginBottom: hp(4),
-    shadowColor: "#3C61DD",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.15,
-    shadowRadius: 10,
-    elevation: 3,
-  },
-  button: {
-    width: "100%",
-    paddingVertical: hp(1.8),
+  checkCircle: {
+    position: "absolute",
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    backgroundColor: Palette.accent,
     alignItems: "center",
     justifyContent: "center",
   },
-  buttonText: {
-    fontFamily: Typography.fonts.bold,
-    fontSize: normalize(16),
-    color: "#FFF",
+  textContainer: {
+    alignItems: "center",
+    marginBottom: 40,
+    gap: 10,
+  },
+  title: {
+    ...TextStyles.display,
+    color: Palette.text,
+    textAlign: "center",
+  },
+  subtitle: {
+    ...TextStyles.body,
+    color: Palette.textMuted,
+    textAlign: "center",
+    paddingHorizontal: 12,
   },
   footerText: {
-    fontFamily: Typography.fonts.regular,
-    fontSize: normalize(11),
-    color: "#8FA3DF",
+    fontFamily: FontFamily.regular,
+    fontSize: 12,
+    lineHeight: 17,
+    color: Palette.textSubtle,
     textAlign: "center",
-    lineHeight: normalize(16),
-    paddingHorizontal: wp(6),
-    position: "absolute",
-    bottom: hp(4),
+    paddingHorizontal: 32,
+    paddingBottom: 16,
   },
   linkText: {
-    fontFamily: Typography.fonts.bold,
+    fontFamily: FontFamily.semibold,
     textDecorationLine: "underline",
-    color: "#7E97DF",
+    color: Palette.textSoft,
   },
 });

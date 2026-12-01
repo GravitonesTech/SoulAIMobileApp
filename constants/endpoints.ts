@@ -62,12 +62,20 @@ export const ENDPOINTS = {
     /** GET — Fetch appointment pricing summary */
     appointmentPricingSummary: (therapistId: number | string) =>
       `/users/appointments/pricing-summary?therapist_id=${therapistId}`,
+    /** GET — Short-lived Agora token + channel for a confirmed session (patient or therapist) */
+    callToken: (id: number | string) => `/users/appointments/${id}/call-token`,
     /** POST — Cancel an appointment */
     cancelAppointment: (id: number | string) => `/users/appointments/${id}/cancel`,
     /** POST — Validate a coupon code */
     validateCoupon: "/users/coupons/validate",
     /** GET — Fetch metadata */
     metadata: "/users/metadata",
+    /** GET — In-app notifications (personal + admin broadcasts) with unread_count */
+    notifications: "/users/notifications/get-all-notifications",
+    /** PUT — Mark one notification as read (negative id = admin broadcast) */
+    markNotificationRead: (id: number | string) => `/users/notifications/${id}/mark_as_read`,
+    /** PUT — Mark every notification as read */
+    markAllNotificationsRead: "/users/notifications/read-all",
     /** PUT — Update user device FCM token */
     updateFcmToken: "/users/user-update-fcm-token",
     /** POST — Save payment method */

@@ -1,4 +1,5 @@
 import { AppHeader } from "@/components/ui/AppHeader";
+import { Palette } from "@/constants/theme";
 import React from "react";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -14,7 +15,7 @@ export default function TermsScreen() {
         startInLoadingState={true}
         renderLoading={() => (
           <View style={styles.loadingContainer}>
-            <ActivityIndicator size="large" color="#3C61DD" />
+            <ActivityIndicator size="large" color={Palette.accentFg} />
           </View>
         )}
       />
@@ -25,14 +26,15 @@ export default function TermsScreen() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: Palette.black,
   },
   webview: {
     flex: 1,
+    backgroundColor: Palette.black,
   },
   loadingContainer: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: Palette.black,
     justifyContent: "center",
     alignItems: "center",
   },

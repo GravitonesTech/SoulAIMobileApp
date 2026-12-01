@@ -5,7 +5,7 @@ import { OptionCard } from "@/components/personality-test/OptionCard";
 import { AppButton } from "@/components/ui/AppButton";
 import { ProgressHeader } from "@/components/ui/ProgressHeader";
 import { EntryAnimations } from "@/constants/Animations";
-import { Typography } from "@/constants/Typography";
+import { Palette, Radius, Space, TextStyles, accentA } from "@/constants/theme";
 import { ENDPOINTS } from "@/constants/endpoints";
 import { useAppConfirmation } from "@/hooks/useAppConfirmation";
 import { useFadeTransition } from "@/hooks/useFadeTransition";
@@ -13,7 +13,6 @@ import { Question } from "@/types/assessment";
 import { apiClient } from "@/utils/api";
 import { hp, moderateScale, normalize } from "@/utils/responsive";
 import { toast } from "@/utils/toast";
-import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
 import React, { useCallback, useEffect, useState } from "react";
 import { BackHandler, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -127,7 +126,7 @@ export default function PersonalityTestScreen() {
 
       if (response.success) {
         toast.success("Success", "Assessments submitted successfully");
-        navigateWithFade("/chatstarter", { clearStack: true });
+        navigateWithFade("/today", { clearStack: true });
       } else {
         toast.error("Submission Failed", response.message || "Failed to submit assessments");
       }
@@ -184,12 +183,7 @@ export default function PersonalityTestScreen() {
   const options = currentQuestion?.options || [];
 
   return (
-    <LinearGradient
-      colors={["#FFFFFF", "#E2F4FF"]}
-      start={{ x: 0.1, y: 0.1 }}
-      end={{ x: 1, y: 1 }}
-      style={styles.container}
-    >
+    <View style={styles.container}>
       <Animated.View style={[{ flex: 1 }, animatedStyle]}>
         <SafeAreaView style={styles.safeArea}>
           <ProgressHeader progress={progress} onBack={handleBack} />
@@ -201,8 +195,13 @@ export default function PersonalityTestScreen() {
           >
             {/* Header & Section Indicator */}
             <Animated.View entering={EntryAnimations.header} style={{ alignItems: "center" }}>
-              <View style={styles.sectionBadge}>
-                <Text style={styles.sectionBadgeText}>{currentQuestion?.section}</Text>
+              <View style={styles.badgeRow}>
+                <View style={styles.sectionBadge}>
+                  <Text style={styles.sectionBadgeText}>{currentQuestion?.section}</Text>
+                </View>
+                <Text style={styles.counterText}>
+                  {currentIndex + 1} of {questions.length}
+                </Text>
               </View>
 
               <View style={styles.header}>
@@ -234,64 +233,73 @@ export default function PersonalityTestScreen() {
           </Animated.View>
         </SafeAreaView>
       </Animated.View>
-    </LinearGradient>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    backgroundColor: Palette.black,
   },
   safeArea: {
     flex: 1,
   },
   scrollContainer: {
     flexGrow: 1,
-    paddingHorizontal: moderateScale(24),
+    paddingHorizontal: Space.xxl,
     paddingBottom: moderateScale(20),
   },
+  badgeRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    flexWrap: "wrap",
+    gap: Space.sm,
+    marginBottom: hp(2.5),
+    marginTop: hp(1),
+  },
   sectionBadge: {
-    alignSelf: "center",
-    backgroundColor: "rgba(60, 97, 221, 0.1)",
-    paddingHorizontal: moderateScale(12),
-    paddingVertical: moderateScale(4),
-    borderRadius: normalize(12),
-    marginBottom: hp(2),
-    marginTop: hp(1.2),
+    backgroundColor: accentA(0.12),
+    borderWidth: 1,
+    borderColor: accentA(0.24),
+    paddingHorizontal: Space.md,
+    paddingVertical: 6,
+    borderRadius: Radius.pill,
   },
   sectionBadgeText: {
-    fontFamily: Typography.fonts.medium,
-    fontSize: normalize(14),
-    color: "#3C61DD",
-    letterSpacing: 0.5,
+    ...TextStyles.caption,
+    color: Palette.accentFg,
     textAlign: "center",
+  },
+  counterText: {
+    ...TextStyles.caption,
+    color: Palette.textMuted,
   },
   header: {
     alignItems: "center",
     marginBottom: hp(4),
   },
   titleText: {
-    fontFamily: Typography.fonts.medium,
+    ...TextStyles.title,
     fontSize: normalize(26),
-    color: "#111111",
+    lineHeight: normalize(33),
+    color: Palette.text,
     textAlign: "center",
     marginBottom: hp(1.5),
-    lineHeight: normalize(34),
   },
   subtitleText: {
-    fontFamily: Typography.fonts.regular,
-    fontSize: normalize(16),
-    color: "#666666",
+    ...TextStyles.body,
+    color: Palette.textMuted,
     textAlign: "center",
-    lineHeight: normalize(22),
   },
   optionsContainer: {
     width: "100%",
     marginBottom: hp(0.5),
   },
   bottomContainer: {
-    paddingHorizontal: moderateScale(24),
-    paddingBottom: moderateScale(24),
+    paddingHorizontal: Space.xxl,
+    paddingBottom: Space.xxl,
     marginTop: hp(1.5),
   },
 });

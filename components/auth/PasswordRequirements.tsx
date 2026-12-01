@@ -1,3 +1,4 @@
+import { Palette } from "@/constants/theme";
 import { Typography } from "@/constants/Typography";
 import { hp, normalize } from "@/utils/responsive";
 import { Feather } from "@expo/vector-icons";
@@ -29,7 +30,7 @@ export const PasswordRequirements = ({ password }: PasswordRequirementsProps) =>
           <Feather
             name={req.met ? "check-circle" : "circle"}
             size={normalize(14)}
-            color={req.met ? "#43C6B1" : "rgba(226, 232, 240, 0.65)"}
+            color={req.met ? Palette.accentFg : Palette.textSubtle}
             style={styles.icon}
           />
           <Text style={[styles.text, req.met ? styles.metText : styles.unmetText]}>
@@ -45,13 +46,13 @@ const styles = StyleSheet.create({
   container: {
     alignSelf: "flex-start",
     width: "100%",
-    backgroundColor: "rgba(0, 0, 0, 0.35)",
-    borderRadius: normalize(8),
-    padding: normalize(12),
+    backgroundColor: Palette.surface,
+    borderRadius: normalize(20),
+    padding: normalize(14),
     marginTop: -hp(0.5),
     marginBottom: hp(1.5),
     borderWidth: 1,
-    borderColor: "rgba(255, 255, 255, 0.15)",
+    borderColor: Palette.border,
   },
   row: {
     flexDirection: "row",
@@ -66,11 +67,9 @@ const styles = StyleSheet.create({
     fontSize: normalize(12),
   },
   metText: {
-    color: "#43C6B1",
-    opacity: 1,
+    color: Palette.accentFg,
   },
   unmetText: {
-    color: "#E2E8F0",
-    opacity: 0.75,
+    color: Palette.textMuted,
   },
 });

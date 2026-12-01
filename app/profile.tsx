@@ -1,29 +1,132 @@
+import { appearance } from "@/utils/appearance";
+import { Card, PillButton, Segmented, SText } from "@/components/soul";
 import { AppHeader } from "@/components/ui/AppHeader";
 import { UserInitialsAvatar } from "@/components/ui/UserInitialsAvatar";
 import { ENDPOINTS } from "@/constants/endpoints";
-import { Typography } from "@/constants/Typography";
+import { FontFamily, Palette, Radius, Space, type ThemeMode } from "@/constants/theme";
 import { useAppConfirmation } from "@/hooks/useAppConfirmation";
 import { useImagePicker } from "@/hooks/useImagePicker";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { updateUser } from "@/store/slices/authSlice";
 import { apiClient } from "@/utils/api";
 import { AuthService } from "@/utils/auth";
-import { hp, moderateScale, normalize } from "@/utils/responsive";
 import { toast } from "@/utils/toast";
-import { Feather, MaterialCommunityIcons } from "@expo/vector-icons";
-import { LinearGradient } from "expo-linear-gradient";
+import { Feather } from "@expo/vector-icons";
 import { useFocusEffect, useRouter } from "expo-router";
 import React, { useCallback, useState } from "react";
 import {
   ActivityIndicator,
   Image,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+
+type FeatherName = keyof typeof Feather.glyphMap;
+
+/** Grouped settings-style section: small heading above a dark card of rows. */
+function Group({
+  title,
+  actionLabel,
+  onAction,
+  children,
+}: {
+  title: string;
+  actionLabel?: string;
+  onAction?: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <View style={styles.group}>
+      <View style={styles.groupHeader}>
+        <Text style={styles.groupTitle}>{title}</Text>
+        {actionLabel && onAction ? (
+          <Pressable
+            onPress={onAction}
+            hitSlop={12}
+            accessibilityRole="button"
+            accessibilityLabel={`${actionLabel} ${title}`}
+          >
+            <Text style={styles.groupAction}>{actionLabel}</Text>
+          </Pressable>
+        ) : null}
+      </View>
+      <Card padding={0}>{children}</Card>
+    </View>
+  );
+}
+
+/** A single row inside a Group card. Pressable when `onPress` is given. */
+function Row({
+  icon,
+  label,
+  subtitle,
+  onPress,
+  last,
+  disabled,
+  accent,
+  muted,
+  right,
+}: {
+  icon?: FeatherName;
+  label: string;
+  subtitle?: string;
+  onPress?: () => void;
+  last?: boolean;
+  disabled?: boolean;
+  accent?: boolean;
+  muted?: boolean;
+  right?: React.ReactNode;
+}) {
+  const content = (
+    <>
+      {icon ? (
+        <View style={styles.rowIcon}>
+          <Feather name={icon} size={18} color={accent ? Palette.accentFg : Palette.textSoft} />
+        </View>
+      ) : null}
+      <View style={styles.rowText}>
+        <Text
+          style={[
+            styles.rowLabel,
+            accent && { color: Palette.accentFg },
+            muted && { color: Palette.textMuted },
+          ]}
+          numberOfLines={2}
+        >
+          {label}
+        </Text>
+        {subtitle ? <Text style={styles.rowSubtitle}>{subtitle}</Text> : null}
+      </View>
+      {right ??
+        (onPress ? <Feather name="chevron-right" size={20} color={Palette.textSubtle} /> : null)}
+    </>
+  );
+
+  const rowStyle = [styles.row, !last && styles.rowDivider];
+
+  if (!onPress) {
+    return <View style={rowStyle}>{content}</View>;
+  }
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      accessibilityRole="button"
+      accessibilityState={{ disabled }}
+      style={({ pressed }) => [
+        rowStyle,
+        pressed && { backgroundColor: Palette.surfaceRaised },
+        disabled && { opacity: 0.5 },
+      ]}
+    >
+      {content}
+    </Pressable>
+  );
+}
 
 export default function ProfileScreen() {
   const router = useRouter();
@@ -32,6 +135,7 @@ export default function ProfileScreen() {
   const [isUploading, setIsUploading] = useState(false);
   const { showConfirmation } = useAppConfirmation();
   const user = useAppSelector((state) => state.auth.user);
+  const [sessionCounts, setSessionCounts] = useState<{ past: number; upcoming: number } | null>(null);
   const [assessmentCompleted, setAssessmentCompleted] = useState(false);
   const [isLoadingStatus, setIsLoadingStatus] = useState(true);
   const [paymentMethods, setPaymentMethods] = useState<any[]>([]);
@@ -49,17 +153,11 @@ export default function ProfileScreen() {
       : ["Stress"];
 
   const openEditTherapyStyle = () => {
-    router.push({
-      pathname: "/response",
-      params: { from: "profile" },
-    } as any);
+    router.push({ pathname: "/personalize", params: { q: "style" } } as any);
   };
 
   const openEditSupportNeeded = () => {
-    router.push({
-      pathname: "/support",
-      params: { from: "profile" },
-    } as any);
+    router.push({ pathname: "/personalize", params: { q: "support" } } as any);
   };
 
   useFocusEffect(
@@ -117,9 +215,23 @@ export default function ProfileScreen() {
         }
       };
 
+      const fetchSessionCounts = async () => {
+        const response = await apiClient.get<{ past: any[]; upcoming: any[] }>(
+          ENDPOINTS.users.myAppointments,
+          { showToastOnError: false },
+        );
+        if (response.success && response.data && isMounted) {
+          setSessionCounts({
+            past: (response.data.past ?? []).filter((a) => a.appointment_status === "COMPLETED").length,
+            upcoming: response.data.upcoming?.length ?? 0,
+          });
+        }
+      };
+
       fetchStatus();
       fetchUserProfile();
       fetchSavedPaymentMethods();
+      fetchSessionCounts();
       return () => {
         isMounted = false;
       };
@@ -200,359 +312,377 @@ export default function ProfileScreen() {
     );
   };
 
+  const go = (href: string) => router.push(href as any);
+
+  const photoUri = imageUri || user?.profile_photo;
+
   return (
-    <LinearGradient colors={["#FFFFFF", "#E2F4FF"]} style={styles.container}>
+    <View style={styles.container}>
       <SafeAreaView style={{ flex: 1 }} edges={["top", "left", "right"]}>
-        {/* Header */}
-        <AppHeader
-          leftIcon="arrow-left"
-          title={user?.full_name || "Profile"}
-          rightContent={
-            <TouchableOpacity onPress={handleLogout}>
-              <MaterialCommunityIcons name="logout-variant" size={normalize(24)} color="#000" />
-            </TouchableOpacity>
-          }
-        />
+        <AppHeader leftIcon="arrow-left" title="Profile" showAvatar={false} />
 
         <ScrollView
           showsVerticalScrollIndicator={false}
           contentContainerStyle={styles.scrollContent}
         >
-          {/* Therapy Info - Now distinct from the image card */}
-          <View style={styles.therapyInfo}>
-            <Text style={styles.sessionsText}>24 Human Therapy Sessions</Text>
-            <Text style={styles.therapySubtext}>Getting Started with Therapy</Text>
-          </View>
-
-          {/* Profile Image Card */}
-          <View style={styles.imageCard}>
-            {imageUri || user?.profile_photo ? (
-              <Image
-                source={{ uri: imageUri || user?.profile_photo }}
-                style={styles.profileImage}
-              />
-            ) : (
-              <UserInitialsAvatar name={user?.full_name || "User"} />
-            )}
-            {isUploading && (
-              <View style={styles.loadingOverlay}>
-                <ActivityIndicator size="large" color="#3C61DD" />
+          {/* Identity */}
+          <View style={styles.identity}>
+            <Pressable
+              onPress={handlePickImage}
+              disabled={isUploading}
+              accessibilityRole="button"
+              accessibilityLabel="Change profile photo"
+              style={styles.avatarWrap}
+            >
+              <View style={styles.avatar}>
+                {photoUri ? (
+                  <Image source={{ uri: photoUri }} style={styles.profileImage} />
+                ) : (
+                  <UserInitialsAvatar
+                    name={user?.full_name || "User"}
+                    style={styles.initials}
+                    textSize={44}
+                  />
+                )}
+                {isUploading && (
+                  <View style={styles.loadingOverlay}>
+                    <ActivityIndicator size="large" color={Palette.accentFg} />
+                  </View>
+                )}
               </View>
-            )}
+              <View style={styles.cameraBadge}>
+                <Feather name="camera" size={16} color={Palette.accentInk} />
+              </View>
+            </Pressable>
+
+            <SText variant="title" style={styles.centerText} numberOfLines={1}>
+              {user?.full_name || "Profile"}
+            </SText>
+            {user?.email ? (
+              <SText
+                variant="bodySmall"
+                color={Palette.textMuted}
+                style={styles.centerText}
+                numberOfLines={1}
+              >
+                {user.email}
+              </SText>
+            ) : null}
+
+            <PillButton
+              title="Change profile photo"
+              variant="ghost"
+              size="sm"
+              icon="image"
+              onPress={handlePickImage}
+              disabled={isUploading}
+              style={{ marginTop: Space.md }}
+            />
           </View>
 
-          <TouchableOpacity onPress={handlePickImage} style={styles.changePhotoButton}>
-            <Text style={styles.linkText}>Change Profile Photo</Text>
-          </TouchableOpacity>
+          {/* Therapy Info */}
+          <Card style={styles.therapyCard}>
+            <View style={styles.rowIcon}>
+              <Feather name="heart" size={18} color={Palette.accentFg} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <SText variant="heading">{user?.experience?.name || "Your therapy journey"}</SText>
+              <SText variant="caption" color={Palette.textMuted}>
+                {sessionCounts === null
+                  ? " "
+                  : sessionCounts.past + sessionCounts.upcoming === 0
+                    ? "No therapist sessions yet"
+                    : [
+                        sessionCounts.past > 0 &&
+                          `${sessionCounts.past} session${sessionCounts.past === 1 ? "" : "s"} completed`,
+                        sessionCounts.upcoming > 0 && `${sessionCounts.upcoming} upcoming`,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+              </SText>
+            </View>
+          </Card>
 
           {/* Personality Results */}
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>PERSONALITY RESULTS</Text>
-            <View style={styles.card}>
-              {personalityResults.length === 0 ? (
-                <View style={styles.emptyContainer}>
-                  <Text style={styles.emptyText}>No personality results available</Text>
-                </View>
-              ) : (
-                personalityResults.map((result: string, index: number) => (
-                  <View
-                    key={index}
-                    style={[
-                      styles.cardItem,
-                      index === personalityResults.length - 1 && styles.noBorder,
-                    ]}
-                  >
-                    <Text style={styles.cardItemText}>{result}</Text>
-                  </View>
-                ))
-              )}
-            </View>
-            <TouchableOpacity
-              style={[styles.linkButton, isLoadingStatus && { opacity: 0.5 }]}
-              onPress={() => router.push("/personality-test")}
-              disabled={isLoadingStatus}
-            >
-              <Text style={styles.linkText}>
-                {isLoadingStatus
+          <Group title="Personality results">
+            {personalityResults.length === 0 ? (
+              <Row muted label="Take the personality test to discover how you connect best" />
+            ) : (
+              personalityResults.map((result: string, index: number) => (
+                <Row key={index} icon="star" label={result} />
+              ))
+            )}
+            <Row
+              icon="compass"
+              accent
+              last
+              label={
+                isLoadingStatus
                   ? "Checking Status..."
                   : assessmentCompleted
                     ? "Retake Personality Test"
-                    : "Take Personality Test"}
-              </Text>
-            </TouchableOpacity>
-          </View>
+                    : "Take Personality Test"
+              }
+              onPress={() => router.push("/personality-test")}
+              disabled={isLoadingStatus}
+            />
+          </Group>
 
           {/* Therapy Style */}
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>THERAPY STYLE</Text>
-            <View style={styles.card}>
-              <View style={[styles.cardItem, styles.noBorder]}>
-                <Text style={styles.cardItemText}>{userResponseStyle}</Text>
-              </View>
-            </View>
-            <TouchableOpacity style={styles.linkButton} onPress={openEditTherapyStyle}>
-              <Text style={styles.linkText}>Edit</Text>
-            </TouchableOpacity>
-          </View>
+          <Group title="Therapy style" actionLabel="Edit" onAction={openEditTherapyStyle}>
+            <Row
+              icon="message-circle"
+              label={userResponseStyle}
+              onPress={openEditTherapyStyle}
+              last
+            />
+          </Group>
 
           {/* Support Needed */}
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>SUPPORT NEEDED</Text>
-            <View style={styles.card}>
-              {userSupportTypes.map((item: string, index: number) => (
-                <View
-                  key={index}
-                  style={[
-                    styles.cardItem,
-                    index === userSupportTypes.length - 1 && styles.noBorder,
-                  ]}
-                >
-                  <Text style={styles.cardItemText}>{item}</Text>
-                </View>
-              ))}
+          <Group title="Support needed" actionLabel="Edit" onAction={openEditSupportNeeded}>
+            {userSupportTypes.map((item: string, index: number) => (
+              <Row
+                key={index}
+                icon="life-buoy"
+                label={item}
+                last={index === userSupportTypes.length - 1}
+              />
+            ))}
+          </Group>
+
+          {/* Appearance */}
+          <Group title="Appearance">
+            <View style={{ padding: Space.md, gap: Space.sm }}>
+              <Segmented
+                options={[
+                  { value: "system", label: "System" },
+                  { value: "light", label: "Light" },
+                  { value: "dark", label: "Dark" },
+                ]}
+                value={appearance.mode}
+                onChange={(mode) => {
+                  if (mode === appearance.mode) return;
+                  const reloaded = appearance.set(mode as ThemeMode);
+                  if (!reloaded) toast.success("Saved", "Close and reopen Soul AI to apply the new look.");
+                }}
+              />
+              <SText variant="caption" color={Palette.textMuted}>
+                System follows your phone&apos;s light or dark setting.
+              </SText>
             </View>
-            <TouchableOpacity style={styles.linkButton} onPress={openEditSupportNeeded}>
-              <Text style={styles.linkText}>Edit</Text>
-            </TouchableOpacity>
-          </View>
+          </Group>
+
+                    {/* Notifications */}
+          <Group title="Notifications">
+            <Row
+              icon="clock"
+              label="Daily check-in reminder"
+              subtitle={
+                (user as any)?.reminder_enabled && (user as any)?.reminder_time
+                  ? `On · ${(user as any).reminder_time}`
+                  : "Off"
+              }
+              onPress={() => router.push("/reminders" as any)}
+            />
+            <Row icon="bell" label="Notification inbox" onPress={() => router.push("/notifications" as any)} last />
+          </Group>
 
           {/* Saved Payment Methods */}
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>SAVED PAYMENT METHODS</Text>
-            <View style={styles.card}>
-              {paymentMethods.length === 0 ? (
-                <View style={styles.emptyContainer}>
-                  <Text style={styles.emptyText}>No saved payment methods</Text>
-                </View>
-              ) : (
-                paymentMethods.map((method, index) => (
-                  <View
-                    key={method.id}
-                    style={[
-                      styles.paymentItem,
-                      index === paymentMethods.length - 1 && styles.noBorder,
-                    ]}
-                  >
-                    <View>
-                      <Text style={styles.paymentType}>
-                        {method.card_network || method.method_type || method.type || "Card"}
-                      </Text>
-                      <Text style={styles.paymentDetails}>Ends in **** {method.last4}</Text>
-                    </View>
-                    <TouchableOpacity onPress={() => handleDeletePaymentMethod(method.id)}>
-                      <Feather name="trash-2" size={normalize(22)} color="#464646" />
-                    </TouchableOpacity>
-                  </View>
-                ))
-              )}
-            </View>
-            <TouchableOpacity
-              style={styles.addPaymentButton}
+          <Group title="Saved payment methods">
+            {paymentMethods.length === 0 ? (
+              <Row muted label="No cards saved — you can add one at checkout" />
+            ) : (
+              paymentMethods.map((method) => (
+                <Row
+                  key={method.id}
+                  icon="credit-card"
+                  label={method.card_network || method.method_type || method.type || "Card"}
+                  subtitle={`Ends in **** ${method.last4}`}
+                  right={
+                    <Pressable
+                      onPress={() => handleDeletePaymentMethod(method.id)}
+                      hitSlop={8}
+                      accessibilityRole="button"
+                      accessibilityLabel="Delete payment method"
+                      style={styles.trashButton}
+                    >
+                      <Feather name="trash-2" size={18} color={Palette.danger} />
+                    </Pressable>
+                  }
+                />
+              ))
+            )}
+            <Row
+              icon="plus"
+              accent
+              last
+              label="Add payment method"
               onPress={() => router.push("/add-payment-method")}
-            >
-              <Text style={styles.linkText}>+ Add Payment Method</Text>
-            </TouchableOpacity>
-          </View>
+            />
+          </Group>
 
-          {/* Past Therapy Sessions */}
-          {/* <View style={styles.section}>
-          <Text style={styles.sectionTitle}>PAST THERAPY SESSIONS</Text>
-          <View style={styles.card}>
-            {pastSessions.map((session, index) => (
-              <View
-                key={session.id}
-                style={[styles.sessionItem, index === pastSessions.length - 1 && styles.noBorder]}
-              >
-                <View style={styles.sessionHeader}>
-                  <Text style={styles.sessionDoctor}>{session.doctor}</Text>
-                  <Text style={styles.sessionAmount}>- Rs. {session.amount}</Text>
-                </View>
-                <Text style={styles.sessionDetails}>
-                  {session.date} • {session.duration}
-                </Text>
-              </View>
-            ))}
-          </View>
-          <TouchableOpacity style={styles.linkButton}>
-            <Text style={styles.seeMoreText}>See more</Text>
-          </TouchableOpacity>
-        </View> */}
+          {/* Activity */}
+          <Group title="Activity">
+            <Row
+              icon="message-square"
+              label="Your conversations"
+              onPress={() => go("/conversations")}
+            />
+            <Row icon="users" label="Groups" onPress={() => go("/group-chat")} last />
+          </Group>
+
+          {/* Help & legal (formerly in the drawer menu) */}
+          <Group title="Help & legal">
+            <Row icon="help-circle" label="FAQ" onPress={() => go("/faq")} />
+            <Row
+              icon="headphones"
+              label="Customer support"
+              onPress={() => go("/customer-support")}
+            />
+            <Row icon="shield" label="Privacy policy" onPress={() => go("/privacy-policy")} />
+            <Row icon="file-text" label="Terms of service" onPress={() => go("/terms")} last />
+          </Group>
+
+          {/* Logout */}
+          <PillButton
+            title="Log out"
+            variant="danger"
+            icon="log-out"
+            fullWidth
+            onPress={handleLogout}
+            style={{ marginTop: Space.sm }}
+          />
         </ScrollView>
       </SafeAreaView>
-    </LinearGradient>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    backgroundColor: Palette.black,
   },
   scrollContent: {
-    paddingHorizontal: moderateScale(24),
-    paddingBottom: moderateScale(40),
+    paddingHorizontal: Space.screen,
+    paddingBottom: 48,
+    gap: Space.xxl,
   },
-  therapyInfo: {
-    marginTop: hp(1),
-    marginBottom: hp(2.5),
-    paddingHorizontal: moderateScale(4),
+  identity: {
+    alignItems: "center",
+    gap: Space.xs,
+    paddingTop: Space.sm,
   },
-  sessionsText: {
-    fontFamily: Typography.fonts.medium,
-    fontSize: normalize(13),
-    color: "#464646",
+  avatarWrap: {
+    marginBottom: Space.md,
   },
-  therapySubtext: {
-    fontFamily: Typography.fonts.regular,
-    fontSize: normalize(15),
-    color: "#8E8E8E",
-    marginTop: hp(0.5),
-  },
-  imageCard: {
-    backgroundColor: "#FFF",
-    width: "100%",
-    aspectRatio: 1,
-    borderRadius: normalize(16),
-    padding: moderateScale(6),
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.08,
-    shadowRadius: 12,
-    elevation: 1,
+  avatar: {
+    width: 112,
+    height: 112,
+    borderRadius: 56,
+    overflow: "hidden",
+    backgroundColor: Palette.surfaceRaised,
+    borderWidth: 1,
+    borderColor: Palette.borderStrong,
   },
   profileImage: {
     width: "100%",
     height: "100%",
-    borderRadius: normalize(16),
     resizeMode: "cover",
   },
-  changePhotoButton: {
-    alignSelf: "flex-end",
-    marginBottom: hp(2.5),
-    marginTop: hp(1.5),
+  initials: {
+    borderRadius: 56,
   },
-  changePhotoText: {
-    fontFamily: Typography.fonts.medium,
-    fontSize: normalize(13),
-    color: "#3C61DD",
-    textAlign: "right",
+  cameraBadge: {
+    position: "absolute",
+    right: 0,
+    bottom: 0,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: Palette.accent,
+    borderWidth: 3,
+    borderColor: Palette.black,
+    alignItems: "center",
+    justifyContent: "center",
   },
   loadingOverlay: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: "rgba(255, 255, 255, 0.7)",
-    borderRadius: normalize(16),
+    backgroundColor: "rgba(0,0,0,0.6)",
     justifyContent: "center",
     alignItems: "center",
     zIndex: 1,
   },
-  section: {
-    marginBottom: hp(3.7),
+  centerText: {
+    textAlign: "center",
   },
-  sectionTitle: {
-    fontFamily: Typography.fonts.medium,
-    fontSize: normalize(14),
-    color: "#2E2E2E",
-    marginBottom: hp(1.5),
-    letterSpacing: 0.5,
+  therapyCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Space.md,
   },
-  card: {
-    backgroundColor: "#FFF",
-    borderRadius: normalize(15),
-    overflow: "hidden",
-    marginBottom: hp(1.5),
+  group: {
+    gap: Space.sm + 2,
   },
-  cardItem: {
-    paddingVertical: moderateScale(18),
-    paddingHorizontal: moderateScale(20),
-    borderBottomWidth: 1,
-    borderBottomColor: "#F0F0F0",
-  },
-  cardItemText: {
-    fontFamily: Typography.fonts.regular,
-    fontSize: normalize(15),
-    color: "#000",
-  },
-  noBorder: {
-    borderBottomWidth: 0,
-  },
-  linkButton: {
-    alignSelf: "flex-end",
-  },
-  linkText: {
-    fontFamily: Typography.fonts.bold,
-    fontSize: normalize(14),
-    color: "#3C61DD",
-    textAlign: "right",
-  },
-  paymentItem: {
+  groupHeader: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingVertical: moderateScale(15),
-    paddingHorizontal: moderateScale(20),
-    borderBottomWidth: 1,
-    borderBottomColor: "#F0F0F0",
+    paddingHorizontal: Space.xs,
   },
-  paymentType: {
-    fontFamily: Typography.fonts.medium,
-    fontSize: normalize(16),
-    color: "#000",
+  groupTitle: {
+    fontFamily: FontFamily.semibold,
+    fontSize: 13,
+    letterSpacing: 0.4,
+    textTransform: "uppercase",
+    color: Palette.textMuted,
   },
-  paymentDetails: {
-    fontFamily: Typography.fonts.regular,
-    fontSize: normalize(13),
-    color: "#8E8E8E",
-    marginTop: hp(0.25),
+  groupAction: {
+    fontFamily: FontFamily.semibold,
+    fontSize: 14,
+    color: Palette.accentFg,
   },
-  addPaymentButton: {
-    alignSelf: "flex-end",
-    // marginTop: hp(-0.5),
-  },
-  addPaymentText: {
-    fontFamily: Typography.fonts.medium,
-    fontSize: normalize(13),
-    color: "#3C61DD",
-  },
-  sessionItem: {
-    paddingVertical: moderateScale(15),
-    paddingHorizontal: moderateScale(18),
-    borderBottomWidth: 1,
-    borderBottomColor: "#F0F0F0",
-  },
-  sessionHeader: {
+  row: {
     flexDirection: "row",
-    justifyContent: "space-between",
     alignItems: "center",
-    marginBottom: hp(0.5),
+    gap: Space.md,
+    minHeight: 64,
+    paddingVertical: Space.md,
+    paddingHorizontal: Space.lg,
   },
-  sessionDoctor: {
-    fontFamily: Typography.fonts.medium,
-    fontSize: normalize(15),
-    color: "#000",
+  rowDivider: {
+    borderBottomWidth: 1,
+    borderBottomColor: Palette.border,
   },
-  sessionAmount: {
-    fontFamily: Typography.fonts.medium,
-    fontSize: normalize(13),
-    color: "#D32F2F",
-  },
-  sessionDetails: {
-    fontFamily: Typography.fonts.regular,
-    fontSize: normalize(13),
-    color: "#8E8E8E",
-  },
-  seeMoreText: {
-    fontFamily: Typography.fonts.bold,
-    fontSize: normalize(14),
-    color: "#3C61DD",
-    textAlign: "right",
-  },
-  emptyContainer: {
-    paddingVertical: moderateScale(24),
+  rowIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: Radius.sm,
+    backgroundColor: Palette.surfaceRaised,
     alignItems: "center",
     justifyContent: "center",
   },
-  emptyText: {
-    fontFamily: Typography.fonts.regular,
-    fontSize: normalize(14),
-    color: "#8E8E8E",
+  rowText: {
+    flex: 1,
+    gap: 2,
+  },
+  rowLabel: {
+    fontFamily: FontFamily.medium,
+    fontSize: 16,
+    lineHeight: 22,
+    color: Palette.text,
+  },
+  rowSubtitle: {
+    fontFamily: FontFamily.regular,
+    fontSize: 13,
+    lineHeight: 18,
+    color: Palette.textMuted,
+  },
+  trashButton: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: "center",
+    justifyContent: "center",
   },
 });

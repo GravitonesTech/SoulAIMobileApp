@@ -2,6 +2,7 @@ import { AppButton } from "@/components/ui/AppButton";
 import { GoogleIcon } from "@/components/ui/Icons";
 import { useAppleAuth } from "@/hooks/useAppleAuth";
 import { useGoogleAuth } from "@/hooks/useGoogleAuth";
+import { Palette } from "@/constants/theme";
 import { hp, normalize } from "@/utils/responsive";
 import { AntDesign } from "@expo/vector-icons";
 import React from "react";
@@ -28,7 +29,7 @@ export const SocialButtons = ({ style, buttonStyle }: SocialButtonsProps) => {
         <AppButton
           title="Apple"
           variant="social"
-          icon={<AntDesign name="apple" size={normalize(20)} color="#000" />}
+          icon={<AntDesign name="apple" size={normalize(20)} color={Palette.ink} />}
           style={[styles.button, buttonStyle]}
           onPress={appleSignIn}
           disabled={isAnyLoading}
@@ -43,7 +44,6 @@ export const SocialButtons = ({ style, buttonStyle }: SocialButtonsProps) => {
         onPress={googleSignIn}
         disabled={isAnyLoading}
       />
-
     </View>
   );
 };

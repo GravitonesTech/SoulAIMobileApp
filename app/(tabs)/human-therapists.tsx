@@ -4,32 +4,24 @@ import { TherapistListItem } from "@/components/therapist/TherapistListItem";
 import { TherapistSearchBar } from "@/components/therapist/TherapistSearchBar";
 import { TopTherapistsList } from "@/components/therapist/TopTherapistsList";
 import { UpcomingAppointments } from "@/components/therapist/UpcomingAppointments";
-import { AppHeader } from "@/components/ui/AppHeader";
+import { Chip, Screen, SText } from "@/components/soul";
 import { ErrorView } from "@/components/ui/ErrorView";
 import { ENDPOINTS } from "@/constants/endpoints";
-import { Typography } from "@/constants/Typography";
+import { Palette } from "@/constants/theme";
 import { useAppConfirmation } from "@/hooks/useAppConfirmation";
 import { Appointment, Therapist } from "@/types/therapist";
 import { apiClient } from "@/utils/api";
-import { hp, moderateScale, normalize } from "@/utils/responsive";
 import { toast } from "@/utils/toast";
-import { LinearGradient } from "expo-linear-gradient";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import React, { useCallback, useEffect, useState } from "react";
-import {
-  ActivityIndicator,
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { EmptyState, SkeletonCard, SkeletonList } from "@/components/illustrations";
+import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 
 export default function HumanTherapistsScreen() {
   const router = useRouter();
-  const { from, sessionId, therapy, selected_therapy, showNewChatButton } = useLocalSearchParams<{
+  // This screen is now a tab root (no back button), so the `from=chat` back-navigation
+  // params are no longer consumed here.
+  useLocalSearchParams<{
     from?: string;
     sessionId?: string;
     therapy?: string;
@@ -250,34 +242,12 @@ export default function HumanTherapistsScreen() {
   };
 
   const handleJoinSession = (appointment: Appointment) => {
-    let zoomUrl = appointment.meeting_url || "";
-    if (!zoomUrl && appointment.notes && appointment.notes.includes("zoom.us")) {
-      const match = appointment.notes.match(/https?:\/\/[^\s]+/);
-      if (match) zoomUrl = match[0];
-    }
-
-    if (!zoomUrl && !appointment.meeting_id) {
-      // Fallback zoom link with mock meeting ID and passcode
-      zoomUrl = `https://zoom.us/j/1234567890?pwd=mock_passcode_${appointment.id}`;
-    }
-
-    toast.info("Joining Session", `Connecting you with ${appointment.therapist_name}...`);
-
     router.push({
-      pathname: "/zoom-meeting",
+      pathname: "/call",
       params: {
-        meetingId: appointment.meeting_id || "",
-        meetingPassword: appointment.meeting_password || "",
-        meetingUrl: zoomUrl,
-        therapistName: appointment.therapist_name,
-        patientName: appointment.patient_name || "Patient",
-        sdkSignature: appointment.sdk_signature || "",
-        therapistId: appointment.therapist_id.toString(),
-        bookingId: appointment.id.toString(),
-        therapistPhoto: appointment.therapist_photo || "",
-        therapistSpecialization: appointment.therapist_specialization
-          ? appointment.therapist_specialization.join(", ")
-          : "",
+        appointmentId: appointment.id.toString(),
+        peerName: appointment.therapist_name,
+        peerPhoto: appointment.therapist_photo || "",
       },
     } as any);
   };
@@ -394,181 +364,130 @@ export default function HumanTherapistsScreen() {
       : undefined;
   console.log("Completed Past Appointment:", completedPastAppointment);
 
+  const clearFilters = () =>
+    setActiveFilters({
+      therapy: "All Therapy Types",
+      availability: "Any time",
+      experience: 1,
+      rating: "Any rating",
+    });
+
+  // Quick therapy chips: "All" plus the first few therapy types from the master list.
+  const quickTherapies = therapyOptions.filter((t) => t !== "All Therapy Types").slice(0, 6);
+  if (
+    activeFilters.therapy !== "All Therapy Types" &&
+    !quickTherapies.includes(activeFilters.therapy)
+  ) {
+    quickTherapies.unshift(activeFilters.therapy);
+  }
+
+  const extraFilterLabels = [
+    activeFilters.availability !== "Any time" ? activeFilters.availability : null,
+    activeFilters.experience > 1 ? `>= ${activeFilters.experience} yrs` : null,
+    activeFilters.rating !== "Any rating" ? activeFilters.rating : null,
+  ].filter(Boolean) as string[];
+
   return (
-    <View style={{ flex: 1 }}>
-      <LinearGradient
-        colors={["#FFFFFF", "#E2F4FF"]}
-        start={{ x: 0.1, y: 0.1 }}
-        end={{ x: 1, y: 1 }}
-        style={styles.container}
-      >
-        <SafeAreaView style={styles.safeArea} edges={["top"]}>
-          {/* Header */}
-          <AppHeader
-            leftIcon="arrow-left"
-            title="Human Therapists"
-            onLeftPress={() => {
-              if (from === "chat") {
-                router.push({
-                  pathname: "/(drawer)/chat",
-                  params: {
-                    sessionId,
-                    therapy,
-                    selected_therapy,
-                    showNewChatButton,
-                  },
-                } as any);
-              } else {
-                router.back();
-              }
-            }}
+    <View style={styles.container}>
+      <Screen
+        withTabBar
+        contentStyle={styles.scrollContent}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            colors={[Palette.accentFg]}
+            tintColor={Palette.accentFg}
+            progressBackgroundColor={Palette.surface}
           />
+        }
+      >
+        {/* Title */}
+        <View style={styles.titleBlock}>
+          <SText variant="display" accessibilityRole="header">
+            Therapists
+          </SText>
+          <SText variant="body" color={Palette.textMuted}>
+            Certified professionals, on video, when you need more.
+          </SText>
+        </View>
 
-          <ScrollView
-            showsVerticalScrollIndicator={false}
-            contentContainerStyle={styles.scrollContent}
-            keyboardShouldPersistTaps="handled"
-            keyboardDismissMode="on-drag"
-            alwaysBounceVertical={true}
-            overScrollMode="always"
-            refreshControl={
-              <RefreshControl
-                refreshing={refreshing}
-                onRefresh={onRefresh}
-                colors={["#3C61DD"]}
-                tintColor="#3C61DD"
-              />
-            }
-          >
-            {/* Search Bar */}
-            <TherapistSearchBar
-              value={searchText}
-              onChangeText={setSearchText}
-              isFocused={isFocused}
-              onFocus={() => setIsFocused(true)}
-              onBlur={() => setIsFocused(false)}
-              onSubmit={() => performSearch(searchText, activeFilters)}
-              showClear={searchText.length > 0}
-              onClear={() => setSearchText("")}
-              onFilterPress={handleOpenFilter}
+        {/* Search Bar */}
+        <TherapistSearchBar
+          value={searchText}
+          onChangeText={setSearchText}
+          isFocused={isFocused}
+          onFocus={() => setIsFocused(true)}
+          onBlur={() => setIsFocused(false)}
+          onSubmit={() => performSearch(searchText, activeFilters)}
+          showClear={searchText.length > 0}
+          onClear={() => setSearchText("")}
+          onFilterPress={handleOpenFilter}
+        />
+
+        {/* Filter chips */}
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          style={styles.chipsScroll}
+          contentContainerStyle={styles.chipsRow}
+        >
+          <Chip
+            label="All"
+            selected={activeFilters.therapy === "All Therapy Types"}
+            onPress={() => setActiveFilters((f) => ({ ...f, therapy: "All Therapy Types" }))}
+          />
+          {quickTherapies.map((t) => (
+            <Chip
+              key={t}
+              label={t}
+              selected={activeFilters.therapy === t}
+              onPress={() => setActiveFilters((f) => ({ ...f, therapy: t }))}
             />
+          ))}
+        </ScrollView>
 
-            {hasActiveFilters && (
-              <View style={styles.activeFiltersRow}>
-                <ScrollView
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  contentContainerStyle={styles.activeFiltersScroll}
-                >
-                  {activeFilters.therapy !== "All Therapy Types" && (
-                    <View style={styles.filterChip}>
-                      <Text style={styles.filterChipText}>{activeFilters.therapy}</Text>
-                    </View>
-                  )}
-                  {activeFilters.availability !== "Any time" && (
-                    <View style={styles.filterChip}>
-                      <Text style={styles.filterChipText}>{activeFilters.availability}</Text>
-                    </View>
-                  )}
-                  {activeFilters.experience > 1 && (
-                    <View style={styles.filterChip}>
-                      <Text
-                        style={styles.filterChipText}
-                      >{`>= ${activeFilters.experience} yrs`}</Text>
-                    </View>
-                  )}
-                  {activeFilters.rating !== "Any rating" && (
-                    <View style={styles.filterChip}>
-                      <Text style={styles.filterChipText}>{`${activeFilters.rating}`}</Text>
-                    </View>
-                  )}
-                  <TouchableOpacity
-                    onPress={() =>
-                      setActiveFilters({
-                        therapy: "All Therapy Types",
-                        availability: "Any time",
-                        experience: 1,
-                        rating: "Any rating",
-                      })
-                    }
-                    style={styles.clearFiltersChip}
-                    activeOpacity={0.7}
-                  >
-                    <Text style={styles.clearFiltersChipText}>Clear All</Text>
-                  </TouchableOpacity>
-                </ScrollView>
-              </View>
-            )}
+        {hasActiveFilters && (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={styles.chipsScroll}
+            contentContainerStyle={styles.chipsRow}
+          >
+            {extraFilterLabels.map((label) => (
+              <Chip key={label} label={label} selected onPress={handleOpenFilter} />
+            ))}
+            <Chip label="Clear all" onPress={clearFilters} />
+          </ScrollView>
+        )}
 
-            {isLoading && therapists.length === 0 && upcomingAppointments.length === 0 ? (
-              <View style={styles.loadingContainer}>
-                <ActivityIndicator size="large" color="#3C61DD" />
-              </View>
-            ) : showSearchResults ? (
-              /* Search Results */
-              <View style={styles.searchResultsContainer}>
-                {isSearching ? (
-                  <View style={styles.loadingContainer}>
-                    <ActivityIndicator size="large" color="#3C61DD" />
-                  </View>
-                ) : searchError ? (
-                  <ErrorView
-                    message={searchError}
-                    onRetry={() => performSearch(searchText, activeFilters)}
-                  />
-                ) : searchedTherapists.length === 0 ? (
-                  <>
-                    <View style={styles.noResultContainer}>
-                      <Text style={styles.noResultTitle}>No results found</Text>
-                      <Text style={styles.noResultSubtitle}>
-                        {`No results match your criteria. Please clear filters or search for another keyword.`}
-                      </Text>
-                    </View>
-                    <TopTherapistsList
-                      therapists={therapists}
-                      isLoading={isLoading && therapists.length === 0 && !refreshing}
-                      error={error}
-                      onRetry={fetchTherapistsAndAppointments}
-                      onTherapistPress={navigateToTherapistDetails}
-                    />
-                  </>
-                ) : (
-                  searchedTherapists.map((therapist) => (
-                    <TherapistListItem
-                      key={therapist.id}
-                      therapist={therapist}
-                      onPress={() => navigateToTherapistDetails(therapist)}
-                    />
-                  ))
-                )}
-              </View>
-            ) : (
+        {isLoading && therapists.length === 0 && upcomingAppointments.length === 0 ? (
+          <View style={styles.list}>
+            <SkeletonCard height={120} />
+            <SkeletonList count={4} />
+          </View>
+        ) : showSearchResults ? (
+          /* Search Results */
+          <View style={styles.list}>
+            {isSearching ? (
+              <SkeletonList count={3} />
+            ) : searchError ? (
+              <ErrorView
+                message={searchError}
+                onRetry={() => performSearch(searchText, activeFilters)}
+              />
+            ) : searchedTherapists.length === 0 ? (
               <>
-                {/* Upcoming Appointment */}
-                <UpcomingAppointments
-                  appointments={upcomingAppointments}
-                  isLoading={
-                    isAppointmentsLoading && upcomingAppointments.length === 0 && !refreshing
-                  }
-                  onJoinSession={handleJoinSession}
-                  onCancelSession={handleCancelSession}
+                <EmptyState
+                  illustration="search"
+                  title="No matches yet"
+                  message="Try a different name or specialty, or clear your filters to see everyone."
+                  actionLabel={hasActiveFilters ? "Clear filters" : undefined}
+                  actionIcon="x"
+                  onAction={hasActiveFilters ? clearFilters : undefined}
+                  compact
                 />
-
-                {/* Recent */}
-                {completedPastAppointment && (
-                  <RecentTherapistCard
-                    therapistName={completedPastAppointment.therapist_name}
-                    therapistPhoto={completedPastAppointment.therapist_photo}
-                    specialization={completedPastAppointment.therapist_specialization}
-                    rating={
-                      therapists.find((t) => t.id === completedPastAppointment.therapist_id)
-                        ?.average_rating
-                    }
-                    onPress={() => handleRecentTherapistPress(completedPastAppointment)}
-                  />
-                )}
-
-                {/* Top Therapists */}
                 <TopTherapistsList
                   therapists={therapists}
                   isLoading={isLoading && therapists.length === 0 && !refreshing}
@@ -577,10 +496,51 @@ export default function HumanTherapistsScreen() {
                   onTherapistPress={navigateToTherapistDetails}
                 />
               </>
+            ) : (
+              searchedTherapists.map((therapist) => (
+                <TherapistListItem
+                  key={therapist.id}
+                  therapist={therapist}
+                  onPress={() => navigateToTherapistDetails(therapist)}
+                />
+              ))
             )}
-          </ScrollView>
-        </SafeAreaView>
-      </LinearGradient>
+          </View>
+        ) : (
+          <>
+            {/* Upcoming Appointment */}
+            <UpcomingAppointments
+              appointments={upcomingAppointments}
+              isLoading={isAppointmentsLoading && upcomingAppointments.length === 0 && !refreshing}
+              onJoinSession={handleJoinSession}
+              onCancelSession={handleCancelSession}
+            />
+
+            {/* Recent */}
+            {completedPastAppointment && (
+              <RecentTherapistCard
+                therapistName={completedPastAppointment.therapist_name}
+                therapistPhoto={completedPastAppointment.therapist_photo}
+                specialization={completedPastAppointment.therapist_specialization}
+                rating={
+                  therapists.find((t) => t.id === completedPastAppointment.therapist_id)
+                    ?.average_rating
+                }
+                onPress={() => handleRecentTherapistPress(completedPastAppointment)}
+              />
+            )}
+
+            {/* Top Therapists */}
+            <TopTherapistsList
+              therapists={therapists}
+              isLoading={isLoading && therapists.length === 0 && !refreshing}
+              error={error}
+              onRetry={fetchTherapistsAndAppointments}
+              onTherapistPress={navigateToTherapistDetails}
+            />
+          </>
+        )}
+      </Screen>
 
       {/* FILTER MODAL */}
       <TherapistFilterModal
@@ -597,75 +557,35 @@ export default function HumanTherapistsScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-  },
-  safeArea: {
-    flex: 1,
+    backgroundColor: Palette.black,
   },
   scrollContent: {
-    flexGrow: 1,
-    paddingHorizontal: moderateScale(20),
-    paddingBottom: hp(4),
+    gap: 18,
+    paddingTop: 16,
   },
-  searchResultsContainer: {
-    marginTop: hp(1),
+  titleBlock: {
+    gap: 4,
+  },
+  chipsScroll: {
+    marginHorizontal: -20,
+    flexGrow: 0,
+  },
+  chipsRow: {
+    gap: 8,
+    paddingHorizontal: 20,
+  },
+  list: {
+    gap: 12,
   },
   noResultContainer: {
     alignItems: "center",
-    marginTop: hp(4),
-  },
-  noResultTitle: {
-    fontFamily: Typography.fonts.bold,
-    fontSize: normalize(20),
-    color: "#000",
-    marginBottom: hp(2),
-  },
-  noResultSubtitle: {
-    fontFamily: Typography.fonts.regular,
-    fontSize: normalize(14),
-    color: "#666",
-    textAlign: "center",
-    lineHeight: normalize(22),
-    paddingHorizontal: moderateScale(10),
-    marginBottom: hp(4),
+    gap: 8,
+    paddingVertical: 16,
+    paddingHorizontal: 10,
   },
   loadingContainer: {
-    paddingVertical: hp(4),
+    paddingVertical: 32,
     justifyContent: "center",
     alignItems: "center",
-  },
-  activeFiltersRow: {
-    marginTop: hp(1),
-    marginBottom: hp(0.5),
-  },
-  activeFiltersScroll: {
-    paddingLeft: moderateScale(4),
-    alignItems: "center",
-  },
-  filterChip: {
-    backgroundColor: "#E2F4FF",
-    borderRadius: normalize(12),
-    paddingVertical: moderateScale(6),
-    paddingHorizontal: moderateScale(12),
-    marginRight: moderateScale(8),
-    borderWidth: 1,
-    borderColor: "#CCE5FF",
-  },
-  filterChipText: {
-    fontFamily: Typography.fonts.medium,
-    fontSize: normalize(12),
-    color: "#3C61DD",
-  },
-  clearFiltersChip: {
-    backgroundColor: "#FFF",
-    borderRadius: normalize(12),
-    paddingVertical: moderateScale(6),
-    paddingHorizontal: moderateScale(12),
-    borderWidth: 1,
-    borderColor: "#E5E5EA",
-  },
-  clearFiltersChipText: {
-    fontFamily: Typography.fonts.bold,
-    fontSize: normalize(12),
-    color: "#FF3B30",
   },
 });

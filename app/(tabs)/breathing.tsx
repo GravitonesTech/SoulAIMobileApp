@@ -1,3 +1,5 @@
+import { Illustration } from "@/components/illustrations";
+import { haptics } from "@/utils/haptics";
 import BreathingAnimation from "@/components/breathing/BreathingAnimation";
 import { BreathingOptions } from "@/components/breathing/BreathingOptions";
 import { ChatBubble } from "@/components/chat/ChatBubble";
@@ -5,7 +7,10 @@ import { ChatInput } from "@/components/chat/ChatInput";
 import { TypingIndicator } from "@/components/chat/TypingIndicator";
 import { AppButton } from "@/components/ui/AppButton";
 import { AppHeader } from "@/components/ui/AppHeader";
+import { IconButton } from "@/components/soul";
+import { Palette, Radius, Space, TextStyles, fgA } from "@/constants/theme";
 import { Typography } from "@/constants/Typography";
+import { Feather } from "@expo/vector-icons";
 import { ENDPOINTS } from "@/constants/endpoints";
 import { useKeyboardVisibility } from "@/hooks/useKeyboardVisibility";
 import { apiClient } from "@/utils/api";
@@ -13,11 +18,9 @@ import { hp, moderateScale, normalize } from "@/utils/responsive";
 import { toast } from "@/utils/toast";
 import { useIsFocused } from "@react-navigation/native";
 import { useAudioPlayer } from "expo-audio";
-import { LinearGradient } from "expo-linear-gradient";
 import { useLocalSearchParams } from "expo-router";
 import React, { useEffect, useRef, useState } from "react";
 import {
-  ActivityIndicator,
   Animated,
   Easing,
   KeyboardAvoidingView,
@@ -26,7 +29,6 @@ import {
   StyleSheet,
   Text,
   TouchableOpacity,
-  Vibration,
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -343,8 +345,6 @@ export default function BreathingExerciseScreen() {
 
         setCycleSecondsRemaining((prevCycle) => {
           if (prevCycle <= 1) {
-            Vibration.vibrate();
-            // haptics.heavy();
             let nextState: "inhale" | "hold_in" | "exhale" | "hold_out" = "inhale";
             let nextDuration = inhaleDuration;
 
@@ -373,6 +373,10 @@ export default function BreathingExerciseScreen() {
             }
 
             setCurrentBreathState(nextState);
+            // Gentle, phase-specific taps so users can follow with their eyes closed.
+            if (nextState === "inhale") haptics.medium();
+            else if (nextState === "exhale") haptics.light();
+            else haptics.selection();
 
             if (nextState === "inhale") {
               startInhaleAnimation(nextDuration);
@@ -446,7 +450,7 @@ export default function BreathingExerciseScreen() {
         },
         {
           signal: controller.signal,
-        }
+        },
       );
 
       if (controller.signal.aborted) {
@@ -584,13 +588,19 @@ export default function BreathingExerciseScreen() {
     }
   };
 
+  const progressPct =
+    totalDuration > 0
+      ? Math.min(100, Math.max(0, ((totalDuration - secondsRemaining) / totalDuration) * 100))
+      : 0;
+  const formatTime = (total: number) => {
+    const safe = Math.max(0, total || 0);
+    const m = Math.floor(safe / 60);
+    const sec = safe % 60;
+    return `${m}:${sec < 10 ? "0" : ""}${sec}`;
+  };
+
   return (
-    <LinearGradient
-      colors={["#FFFFFF", "#D4E1F8"]}
-      start={{ x: 0.1, y: 0.1 }}
-      end={{ x: 1, y: 1 }}
-      style={styles.container}
-    >
+    <View style={styles.container}>
       <SafeAreaView style={styles.safeArea} edges={["top", "bottom"]}>
         {/* Header */}
         <AppHeader title="Breathing Exercise" showBadge />
@@ -608,20 +618,22 @@ export default function BreathingExerciseScreen() {
                 outerScale2={outerScale2}
                 outerScale3={outerScale3}
               />
-              {/* <View style={styles.debugOverlay}>
-                <Text style={styles.debugText}>Remaining: {secondsRemaining}s</Text>
-                <Text style={styles.debugText}>Cycle Remaining: {cycleSecondsRemaining}s</Text>
-                <Text style={styles.debugText}>
-                  Inhale: {inhaleDuration ?? 0}s | Hold-In: {holdInDuration ?? 0}s | Exhale:{" "}
-                  {exhaleDuration ?? 0}s | Hold-Out: {holdOutDuration ?? 0}s
-                </Text>
-              </View> */}
+              <View style={styles.progressBlock}>
+                <View style={styles.progressTrack}>
+                  <View style={[styles.progressFill, { width: `${progressPct}%` }]} />
+                </View>
+                <View style={styles.progressLabels}>
+                  <Text style={styles.progressLabel}>{isPaused ? "Paused" : "In session"}</Text>
+                  <Text style={styles.progressLabel}>{formatTime(secondsRemaining)} left</Text>
+                </View>
+              </View>
             </View>
           ) : (
             <View style={styles.content}>
               {messages.length === 0 && isLoading ? (
                 <View style={styles.loadingContainer}>
-                  <ActivityIndicator size="large" color="#3C61DD" />
+                  <Illustration name="welcome" size={200} animated />
+                  <Text style={styles.progressLabel}>Preparing your session…</Text>
                 </View>
               ) : (
                 <ScrollView
@@ -636,7 +648,9 @@ export default function BreathingExerciseScreen() {
                       key={msg.id}
                       role={msg.sender === "user" ? "user" : "assistant"}
                       text={msg.text}
-                      shouldAnimate={index === messages.length - 1 && msg.sender !== "user" && isAnimating}
+                      shouldAnimate={
+                        index === messages.length - 1 && msg.sender !== "user" && isAnimating
+                      }
                       onAnimationComplete={
                         index === messages.length - 1 && msg.sender !== "user"
                           ? () => setIsAnimating(false)
@@ -663,22 +677,37 @@ export default function BreathingExerciseScreen() {
           )}
 
           {isExerciseActive ? (
-            isPaused ? (
-              <View style={styles.pausedButtonsContainer}>
-                <TouchableOpacity style={styles.cancelBtn} onPress={handleCancel}>
-                  <Text style={styles.cancelBtnText}>Cancel</Text>
-                </TouchableOpacity>
-                <AppButton
-                  title="Continue"
-                  onPress={handlePauseResume}
-                  style={styles.continueButton}
+            <View style={styles.playerControls}>
+              {isPaused ? (
+                <View style={styles.sideControl}>
+                  <IconButton
+                    icon="x"
+                    variant="ghost"
+                    size={48}
+                    accessibilityLabel="Cancel exercise"
+                    onPress={handleCancel}
+                  />
+                  <Text style={styles.sideLabel}>Cancel</Text>
+                </View>
+              ) : (
+                <View style={styles.sideControl} />
+              )}
+              <TouchableOpacity
+                style={styles.playButton}
+                onPress={handlePauseResume}
+                accessibilityRole="button"
+                accessibilityLabel={isPaused ? "Continue" : "Pause"}
+                activeOpacity={0.85}
+              >
+                <Feather
+                  name={isPaused ? "play" : "pause"}
+                  size={28}
+                  color={Palette.ink}
+                  style={isPaused ? { marginLeft: 3 } : undefined}
                 />
-              </View>
-            ) : (
-              <View style={styles.footer}>
-                <AppButton title="Pause" onPress={handlePauseResume} style={styles.pauseButton} />
-              </View>
-            )
+              </TouchableOpacity>
+              <View style={styles.sideControl} />
+            </View>
           ) : (
             sessionId !== null &&
             (step === 4 ? (
@@ -704,13 +733,14 @@ export default function BreathingExerciseScreen() {
           )}
         </KeyboardAvoidingView>
       </SafeAreaView>
-    </LinearGradient>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    backgroundColor: Palette.black,
   },
   safeArea: {
     flex: 1,
@@ -736,64 +766,66 @@ const styles = StyleSheet.create({
     paddingHorizontal: moderateScale(20),
     paddingBottom: hp(3),
   },
-  pausedButtonsContainer: {
-    flexDirection: "row",
-    gap: normalize(12),
-    paddingHorizontal: moderateScale(20),
-    paddingBottom: hp(3),
+  progressBlock: {
+    paddingHorizontal: Space.screen + 8,
+    paddingTop: Space.lg,
+    gap: Space.sm,
   },
-  cancelBtn: {
-    flex: 1,
-    height: moderateScale(56),
-    borderRadius: normalize(28),
-    borderWidth: 1.5,
-    borderColor: "#FF3B30",
+  progressTrack: {
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: fgA(0.12),
+    overflow: "hidden",
+  },
+  progressFill: {
+    height: "100%",
+    borderRadius: 2,
+    backgroundColor: Palette.accent,
+  },
+  progressLabels: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+  },
+  progressLabel: {
+    ...TextStyles.caption,
+    color: Palette.textMuted,
+  },
+  playerControls: {
+    flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "transparent",
+    gap: 28,
+    paddingTop: Space.xl,
+    paddingBottom: hp(3),
   },
-  cancelBtnText: {
-    fontFamily: Typography.fonts.bold,
-    fontSize: normalize(18),
-    color: "#FF3B30",
+  sideControl: {
+    width: 64,
+    alignItems: "center",
+    gap: 6,
   },
-  continueButton: {
-    flex: 1,
-    height: moderateScale(56),
-    borderRadius: normalize(28),
+  sideLabel: {
+    ...TextStyles.micro,
+    color: Palette.textMuted,
   },
-  pauseButton: {
-    height: moderateScale(56),
-    borderRadius: normalize(28),
+  playButton: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    backgroundColor: Palette.mist,
+    alignItems: "center",
+    justifyContent: "center",
+    shadowColor: Palette.accent,
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.3,
+    shadowRadius: 18,
+    elevation: 6,
   },
   beginButton: {
     height: moderateScale(56),
-    borderRadius: normalize(28),
-    shadowColor: "#3C61DD",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 5,
+    borderRadius: Radius.pill,
   },
   beginButtonText: {
     fontFamily: Typography.fonts.bold,
     fontSize: normalize(18),
-  },
-  debugOverlay: {
-    position: "absolute",
-    top: normalize(20),
-    left: normalize(20),
-    right: normalize(20),
-    backgroundColor: "rgba(0, 0, 0, 0.7)",
-    padding: normalize(12),
-    borderRadius: normalize(8),
-    alignItems: "center",
-    zIndex: 9999,
-  },
-  debugText: {
-    color: "#FFFFFF",
-    fontSize: normalize(14),
-    fontFamily: Typography.fonts.regular,
-    marginVertical: normalize(2),
   },
 });

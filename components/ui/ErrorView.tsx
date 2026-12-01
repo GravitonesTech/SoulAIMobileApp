@@ -1,7 +1,8 @@
 import React from "react";
 import { StyleSheet, Text, View, StyleProp, ViewStyle } from "react-native";
-import { Feather } from "@expo/vector-icons";
+import { Illustration } from "@/components/illustrations";
 import { AppButton } from "@/components/ui/AppButton";
+import { Palette, Radius } from "@/constants/theme";
 import { Typography } from "@/constants/Typography";
 import { normalize, moderateScale, hp } from "@/utils/responsive";
 
@@ -18,14 +19,13 @@ export function ErrorView({
   style,
   isFullPage = false,
 }: ErrorViewProps) {
+  const isNetwork = /network|offline|internet|connect|timeout/i.test(message);
   return (
     <View style={[styles.container, isFullPage ? styles.fullPage : styles.card, style]}>
-      <View style={styles.iconContainer}>
-        <Feather name="alert-triangle" size={normalize(32)} color="#FF3B30" />
-      </View>
-      <Text style={styles.title}>Something went wrong</Text>
+      <Illustration name={isNetwork ? "offline" : "error"} size={isFullPage ? 180 : 130} />
+      <Text style={styles.title}>{isNetwork ? "You're offline" : "Something went wrong"}</Text>
       <Text style={styles.message}>{message}</Text>
-      {onRetry && <AppButton title="Try Again" onPress={onRetry} style={styles.button} />}
+      {onRetry && <AppButton title={isNetwork ? "Try again" : "Retry"} onPress={onRetry} style={styles.button} />}
     </View>
   );
 }
@@ -41,32 +41,32 @@ const styles = StyleSheet.create({
     height: "100%",
   },
   card: {
-    backgroundColor: "rgba(255, 59, 48, 0.05)",
-    borderRadius: normalize(16),
+    backgroundColor: Palette.surface,
+    borderRadius: Radius.lg,
     borderWidth: 1,
-    borderColor: "rgba(255, 59, 48, 0.1)",
+    borderColor: Palette.border,
     marginVertical: hp(2),
   },
   iconContainer: {
     width: normalize(60),
     height: normalize(60),
     borderRadius: normalize(30),
-    backgroundColor: "rgba(255, 59, 48, 0.1)",
+    backgroundColor: Palette.sosBg,
     alignItems: "center",
     justifyContent: "center",
     marginBottom: hp(2),
   },
   title: {
-    fontFamily: Typography.fonts.bold,
+    fontFamily: Typography.fonts.semibold,
     fontSize: normalize(18),
-    color: "#000000",
+    color: Palette.text,
     marginBottom: hp(1),
     textAlign: "center",
   },
   message: {
     fontFamily: Typography.fonts.regular,
     fontSize: normalize(14),
-    color: "#666666",
+    color: Palette.textMuted,
     textAlign: "center",
     lineHeight: normalize(20),
     marginBottom: hp(3),

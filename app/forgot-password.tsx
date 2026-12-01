@@ -1,11 +1,11 @@
 import { AppButton } from "@/components/ui/AppButton";
+import { TopGlow } from "@/components/soul";
 import { AppInput } from "@/components/ui/AppInput";
-import { Colors } from "@/constants/theme";
+import { Palette } from "@/constants/theme";
 import { Typography } from "@/constants/Typography";
 import { AuthService } from "@/utils/auth";
 import { hp, moderateScale, normalize } from "@/utils/responsive";
 import { toast } from "@/utils/toast";
-import { LinearGradient } from "expo-linear-gradient";
 import { useFadeTransition } from "@/hooks/useFadeTransition";
 import { EntryAnimations } from "@/constants/Animations";
 import { useRouter } from "expo-router";
@@ -51,7 +51,8 @@ export default function ForgotPasswordScreen() {
   };
 
   return (
-    <LinearGradient colors={[Colors.gradient.start, Colors.gradient.end]} style={styles.container}>
+    <View style={styles.container}>
+      <TopGlow />
       <Animated.View style={[{ flex: 1 }, animatedStyle]}>
         <SafeAreaView style={styles.safeArea}>
           <KeyboardAvoidingView
@@ -82,7 +83,7 @@ export default function ForgotPasswordScreen() {
                   style={styles.primaryBtn}
                   onPress={handleSendOtp}
                   disabled={isLoading}
-                  icon={isLoading ? <ActivityIndicator color="#FFF" /> : undefined}
+                  icon={isLoading ? <ActivityIndicator color={Palette.ink} /> : undefined}
                 />
 
                 <TouchableOpacity
@@ -98,12 +99,15 @@ export default function ForgotPasswordScreen() {
           </KeyboardAvoidingView>
         </SafeAreaView>
       </Animated.View>
-    </LinearGradient>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1 },
+  container: {
+    flex: 1,
+    backgroundColor: Palette.black,
+  },
   scrollContainer: {
     flexGrow: 1,
     alignItems: "center",
@@ -120,16 +124,19 @@ const styles = StyleSheet.create({
     marginBottom: hp(7.5),
   },
   titleText: {
-    fontFamily: Typography.fonts.regular,
-    fontSize: normalize(Typography.sizes.title),
-    color: "#FFFFFF",
     marginBottom: hp(1),
+    fontFamily: Typography.fonts.regular,
+    fontSize: normalize(32),
+    lineHeight: normalize(38),
+    letterSpacing: -0.5,
+    color: Palette.text,
+    textAlign: "center",
   },
   subtitleText: {
-    fontFamily: Typography.fonts.medium,
-    fontSize: normalize(Typography.sizes.subtitle),
-    color: "#FFFFFF",
-    opacity: 0.6,
+    fontFamily: Typography.fonts.regular,
+    fontSize: normalize(16),
+    lineHeight: normalize(22),
+    color: Palette.textMuted,
     textAlign: "center",
   },
   formContainer: {
@@ -146,9 +153,9 @@ const styles = StyleSheet.create({
     marginTop: hp(2),
   },
   backText: {
-    fontFamily: Typography.fonts.bold,
-    fontSize: normalize(14),
-    color: "#FFFFFF",
-    opacity: 0.9,
+    fontFamily: Typography.fonts.semibold,
+    fontSize: normalize(15),
+    color: Palette.accentFg,
+    paddingVertical: normalize(12),
   },
 });

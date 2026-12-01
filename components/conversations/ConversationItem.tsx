@@ -1,6 +1,6 @@
 import { type Conversation } from "@/constants/StaticData";
-import { Typography } from "@/constants/Typography";
-import { hp, moderateScale, normalize } from "@/utils/responsive";
+import { FontFamily, Palette } from "@/constants/theme";
+import { Feather } from "@expo/vector-icons";
 import React, { forwardRef } from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 
@@ -14,25 +14,28 @@ interface ConversationItemProps {
 export const ConversationItem = forwardRef<View, ConversationItemProps>(
   ({ item, isLast, onPress, onLongPress }, ref) => {
     return (
-      <View ref={ref}>
+      <View ref={ref} style={!isLast && styles.spacing}>
         <TouchableOpacity
-          style={[styles.conversationItem, isLast && styles.noBorder]}
-          activeOpacity={0.7}
+          style={styles.row}
+          activeOpacity={0.8}
           onPress={onPress}
           onLongPress={onLongPress}
           delayLongPress={250}
+          accessibilityRole="button"
+          accessibilityHint="Long press to rename or delete"
         >
+          <View style={styles.icon}>
+            <Feather name="message-circle" size={18} color={Palette.textSoft} />
+          </View>
           <View style={styles.itemContent}>
-            <View style={styles.itemHeader}>
-              <Text style={styles.itemTitle} numberOfLines={1} ellipsizeMode="tail">
-                {item.title}
-              </Text>
-              <Text style={styles.itemTime}>{item.timestamp}</Text>
-            </View>
+            <Text style={styles.itemTitle} numberOfLines={1} ellipsizeMode="tail">
+              {item.title}
+            </Text>
             <Text style={styles.itemSubtitle} numberOfLines={1}>
               {item.subtitle}
             </Text>
           </View>
+          <Text style={styles.itemTime}>{item.timestamp}</Text>
         </TouchableOpacity>
       </View>
     );
@@ -42,39 +45,44 @@ export const ConversationItem = forwardRef<View, ConversationItemProps>(
 ConversationItem.displayName = "ConversationItem";
 
 const styles = StyleSheet.create({
-  conversationItem: {
-    paddingHorizontal: moderateScale(20),
-    paddingVertical: moderateScale(15),
-    borderBottomWidth: 0.5,
-    borderBottomColor: "#F2F2F2",
+  spacing: {
+    marginBottom: 10,
   },
-  noBorder: {
-    borderBottomWidth: 0,
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
+    padding: 14,
+    borderRadius: 24,
+    backgroundColor: Palette.surface,
+    borderWidth: 1,
+    borderColor: Palette.border,
+  },
+  icon: {
+    width: 46,
+    height: 46,
+    borderRadius: 16,
+    backgroundColor: Palette.surfaceRaised,
+    alignItems: "center",
+    justifyContent: "center",
   },
   itemContent: {
     flex: 1,
-  },
-  itemHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: hp(0.5),
+    gap: 3,
   },
   itemTitle: {
-    fontFamily: Typography.fonts.medium,
-    fontSize: normalize(16),
-    color: "#000",
-    flex: 1,
-    marginRight: moderateScale(12),
+    fontFamily: FontFamily.semibold,
+    fontSize: 16,
+    color: Palette.text,
   },
   itemTime: {
-    fontFamily: Typography.fonts.regular,
-    fontSize: normalize(12),
-    color: "#8A8A8E",
+    fontFamily: FontFamily.medium,
+    fontSize: 12,
+    color: Palette.textSubtle,
   },
   itemSubtitle: {
-    fontFamily: Typography.fonts.regular,
-    fontSize: normalize(13),
-    color: "#8A8A8E",
+    fontFamily: FontFamily.regular,
+    fontSize: 14,
+    color: Palette.textMuted,
   },
 });

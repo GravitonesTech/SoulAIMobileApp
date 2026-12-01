@@ -1,11 +1,11 @@
-import { Typography } from "@/constants/Typography";
-import { normalize } from "@/utils/responsive";
+import { SoundCover } from "@/components/soul/SoundCover";
+import { FontFamily, Palette, Radius } from "@/constants/theme";
 import { Feather } from "@expo/vector-icons";
 import { useIsFocused } from "@react-navigation/native";
 import { useAudioPlayer, useAudioPlayerStatus } from "expo-audio";
 import { useRouter } from "expo-router";
 import React, { useEffect, useState } from "react";
-import { Image, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 
 type RecommendedSound = {
   id: number;
@@ -164,8 +164,10 @@ export const ChatAudioPlayer = ({
         onPress={handleDismiss}
         activeOpacity={0.7}
         hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+        accessibilityRole="button"
+        accessibilityLabel="Dismiss sound"
       >
-        <Feather name="x" size={normalize(14)} color="#8A8A8E" />
+        <Feather name="x" size={14} color={Palette.textMuted} />
       </TouchableOpacity>
 
       <View style={styles.mainRow}>
@@ -183,10 +185,28 @@ export const ChatAudioPlayer = ({
               {(sound.description || "").trim()}
             </Text>
           </View>
-          <Image source={{ uri: sound.image }} style={styles.artwork} />
+          <SoundCover
+            id={sound.id}
+            title={sound.short_name}
+            image={sound.image}
+            size={48}
+            radius={14}
+            style={styles.artwork}
+          />
         </TouchableOpacity>
-        <TouchableOpacity style={styles.playButton} onPress={handlePlayPause} activeOpacity={0.8}>
-          <Feather name={status.playing ? "pause" : "play"} size={normalize(26)} color="#3C61DD" />
+        <TouchableOpacity
+          style={styles.playButton}
+          onPress={handlePlayPause}
+          activeOpacity={0.8}
+          accessibilityRole="button"
+          accessibilityLabel={status.playing ? "Pause" : "Play"}
+        >
+          <Feather
+            name={status.playing ? "pause" : "play"}
+            size={20}
+            color={Palette.ink}
+            style={status.playing ? undefined : { marginLeft: 2 }}
+          />
         </TouchableOpacity>
       </View>
 
@@ -200,96 +220,87 @@ export const ChatAudioPlayer = ({
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: "#FFFFFF",
-    borderRadius: normalize(14),
-    borderWidth: 1.5,
-    borderColor: "#D2E0FC", // Soft light blue border to match the design mock
+    backgroundColor: Palette.surface,
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: Palette.border,
     alignSelf: "flex-start",
-    width: normalize(280), // Compact, pixel-perfect design width
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 10,
-    elevation: 2,
-    marginBottom: normalize(10),
+    width: 290,
+    marginBottom: 10,
     position: "relative",
+    overflow: "hidden",
   },
   mainRow: {
     flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: normalize(16),
-    paddingTop: normalize(14),
-    paddingBottom: normalize(10), // Reduced bottom padding to align with progress bar
+    paddingHorizontal: 14,
+    paddingTop: 14,
+    paddingBottom: 12,
   },
   textContainer: {
     flex: 1,
-    paddingRight: normalize(8),
+    paddingRight: 8,
   },
   label: {
-    fontFamily: Typography.fonts.regular,
-    fontSize: normalize(12),
-    color: "#4F4F4F",
-    marginBottom: normalize(2),
+    fontFamily: FontFamily.medium,
+    fontSize: 12,
+    color: Palette.textMuted,
+    marginBottom: 2,
   },
   title: {
-    fontFamily: Typography.fonts.bold,
-    fontSize: normalize(15),
-    color: "#000000",
-    marginBottom: normalize(2),
+    fontFamily: FontFamily.semibold,
+    fontSize: 16,
+    color: Palette.text,
+    marginBottom: 2,
   },
   description: {
-    fontFamily: Typography.fonts.regular,
-    fontSize: normalize(11),
-    color: "#7A8B9E",
+    fontFamily: FontFamily.regular,
+    fontSize: 13,
+    color: Palette.textMuted,
   },
   contentPressable: {
     flex: 1,
-    flexDirection: "row",
+    flexDirection: "row-reverse",
     alignItems: "center",
   },
   artwork: {
-    width: normalize(48),
-    height: normalize(48),
-    borderRadius: normalize(8),
-    marginRight: normalize(16),
+    width: 48,
+    height: 48,
+    borderRadius: 14,
+    marginRight: 12,
+    backgroundColor: Palette.surfaceRaised,
   },
   playButton: {
+    width: 44,
+    height: 44,
+    borderRadius: Radius.pill,
+    backgroundColor: Palette.accent,
     justifyContent: "center",
     alignItems: "center",
-    paddingLeft: normalize(4),
-    paddingRight: normalize(8),
-    marginRight: normalize(8),
+    marginRight: 28, // keeps clear of the dismiss button in the top-right corner
   },
   progressContainer: {
-    height: normalize(5),
-    backgroundColor: "#E2F4FF", // A very soft light blue track
+    height: 4,
+    backgroundColor: Palette.surfaceRaised,
     width: "100%",
-    borderBottomLeftRadius: normalize(14),
-    borderBottomRightRadius: normalize(14),
     overflow: "hidden",
   },
   progressBar: {
     height: "100%",
-    backgroundColor: "#3C61DD", // Vibrant brand blue progress indicator
-    borderBottomLeftRadius: normalize(14),
+    backgroundColor: Palette.accent,
   },
   closeButton: {
     position: "absolute",
-    top: normalize(-2),
-    right: normalize(-2),
-    width: normalize(28),
-    height: normalize(28),
-    borderRadius: normalize(14),
-    backgroundColor: "#FFFFFF",
-    borderWidth: 1.5,
-    borderColor: "#D2E0FC",
+    top: 6,
+    right: 6,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: Palette.surfaceRaised,
+    borderWidth: 1,
+    borderColor: Palette.borderStrong,
     justifyContent: "center",
     alignItems: "center",
     zIndex: 10,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 3,
-    elevation: 3,
   },
 });

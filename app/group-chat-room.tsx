@@ -1,15 +1,14 @@
+import { EmptyState } from "@/components/illustrations";
 import { ChatBubble } from "@/components/chat/ChatBubble";
 import { ChatInput } from "@/components/chat/ChatInput";
 import { TypingIndicator } from "@/components/chat/TypingIndicator";
 import { AppHeader } from "@/components/ui/AppHeader";
-import { Typography } from "@/constants/Typography";
+import { FontFamily, Palette, Radius } from "@/constants/theme";
 import { useKeyboardVisibility } from "@/hooks/useKeyboardVisibility";
 import { useAppSelector } from "@/store/hooks";
-import { hp, moderateScale, normalize } from "@/utils/responsive";
 import { storage } from "@/utils/storage";
 import { toast } from "@/utils/toast";
 import { Feather } from "@expo/vector-icons";
-import { LinearGradient } from "expo-linear-gradient";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import React, { useCallback, useRef, useState } from "react";
 import {
@@ -364,8 +363,8 @@ export default function GroupChatRoomScreen() {
           <View style={styles.systemMessagePill}>
             <ActivityIndicator
               size="small"
-              color="#FF9500"
-              style={{ marginRight: normalize(6), transform: [{ scale: 0.75 }] }}
+              color={Palette.accentFg}
+              style={{ marginRight: 6, transform: [{ scale: 0.75 }] }}
             />
             <Text style={styles.systemMessageText}>{m.text}</Text>
           </View>
@@ -380,9 +379,9 @@ export default function GroupChatRoomScreen() {
           <View style={styles.systemMessagePill}>
             <Feather
               name={isDisconnected ? "user-x" : "user-check"}
-              size={normalize(12)}
-              color={isDisconnected ? "#FF3B30" : "#34C759"}
-              style={{ marginRight: normalize(6) }}
+              size={13}
+              color={isDisconnected ? Palette.sos : Palette.accentFg}
+              style={{ marginRight: 6 }}
             />
             <Text style={styles.systemMessageText}>{m.text}</Text>
           </View>
@@ -408,83 +407,74 @@ export default function GroupChatRoomScreen() {
 
   return (
     <View style={styles.container}>
-      <LinearGradient
-        colors={["#FFFFFF", "#E2F4FF"]}
-        start={{ x: 0.1, y: 0.1 }}
-        end={{ x: 1, y: 1 }}
-        style={styles.gradient}
-      >
-        <SafeAreaView style={styles.safeArea} edges={["top", "left", "right", "bottom"]}>
-          <AppHeader
-            title={title || "Group Chat"}
-            leftIcon="arrow-left"
-            onLeftPress={() => router.back()}
-          />
+      <SafeAreaView style={styles.safeArea} edges={["top", "left", "right", "bottom"]}>
+        <AppHeader
+          title={title || "Group Chat"}
+          leftIcon="arrow-left"
+          onLeftPress={() => router.back()}
+        />
 
-          <KeyboardAvoidingView
+        <KeyboardAvoidingView
+          style={styles.flex1}
+          behavior={Platform.OS === "ios" ? "padding" : isKeyboardVisible ? "height" : undefined}
+        >
+          <ScrollView
+            ref={scrollViewRef}
             style={styles.flex1}
-            behavior={Platform.OS === "ios" ? "padding" : isKeyboardVisible ? "height" : undefined}
+            contentContainerStyle={[
+              styles.scrollContent,
+              messages.length === 0 && styles.centerContent,
+            ]}
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="on-drag"
+            showsVerticalScrollIndicator={false}
+            onContentSizeChange={() => scrollViewRef.current?.scrollToEnd({ animated: true })}
+            refreshControl={
+              <RefreshControl
+                refreshing={isRefreshing}
+                onRefresh={handleRefresh}
+                colors={[Palette.accentFg]}
+                tintColor={Palette.accentFg}
+                progressBackgroundColor={Palette.surface}
+              />
+            }
           >
-            <ScrollView
-              ref={scrollViewRef}
-              style={styles.flex1}
-              contentContainerStyle={[
-                styles.scrollContent,
-                messages.length === 0 && styles.centerContent,
-              ]}
-              keyboardShouldPersistTaps="handled"
-              keyboardDismissMode="on-drag"
-              showsVerticalScrollIndicator={false}
-              onContentSizeChange={() => scrollViewRef.current?.scrollToEnd({ animated: true })}
-              refreshControl={
-                <RefreshControl
-                  refreshing={isRefreshing}
-                  onRefresh={handleRefresh}
-                  colors={["#3C61DD"]}
-                />
-              }
-            >
-              {isLoadingHistory && messages.length === 0 ? (
-                <View style={styles.loaderContainer}>
-                  <ActivityIndicator size="large" color="#3C61DD" />
-                  <Text style={styles.loaderText}>Loading conversation...</Text>
-                </View>
-              ) : messages.length === 0 && !isAiTyping ? (
-                <View style={styles.emptyContainer}>
-                  <View style={styles.emptyIconCircle}>
-                    <Feather name="message-square" size={normalize(32)} color="#3C61DD" />
-                  </View>
-                  <Text style={styles.emptyTitle}>Welcome to Group Chat!</Text>
-                  <Text style={styles.emptySubtitle}>
-                    Send a message to start conversing with your group members.
-                  </Text>
-                </View>
-              ) : (
-                <>
-                  {messages.map(renderMessage)}
-                  {isAiTyping && (
-                    <View style={styles.typingWrapper}>
-                      <View style={styles.typingHeader}>
-                        <Text style={styles.typingHeaderText}>Soul AI</Text>
-                      </View>
-                      <TypingIndicator />
-                      <Text style={styles.typingStatusText}>{aiTypingMessage}</Text>
+            {isLoadingHistory && messages.length === 0 ? (
+              <View style={styles.loaderContainer}>
+                <ActivityIndicator size="large" color={Palette.accentFg} />
+                <Text style={styles.loaderText}>Loading conversation...</Text>
+              </View>
+            ) : messages.length === 0 && !isAiTyping ? (
+              <EmptyState
+                illustration="community"
+                title="Your group is ready"
+                message="Say hello to start the conversation — everything here stays within the group."
+              />
+            ) : (
+              <>
+                {messages.map(renderMessage)}
+                {isAiTyping && (
+                  <View style={styles.typingWrapper}>
+                    <View style={styles.typingHeader}>
+                      <Text style={styles.typingHeaderText}>Soul AI</Text>
                     </View>
-                  )}
-                </>
-              )}
-            </ScrollView>
+                    <TypingIndicator />
+                    <Text style={styles.typingStatusText}>{aiTypingMessage}</Text>
+                  </View>
+                )}
+              </>
+            )}
+          </ScrollView>
 
-            <ChatInput
-              value={inputText}
-              onChangeText={setInputText}
-              onSend={handleSend}
-              placeholder="Type your message..."
-              disabled={isSending}
-            />
-          </KeyboardAvoidingView>
-        </SafeAreaView>
-      </LinearGradient>
+          <ChatInput
+            value={inputText}
+            onChangeText={setInputText}
+            onSend={handleSend}
+            placeholder="Type your message..."
+            disabled={isSending}
+          />
+        </KeyboardAvoidingView>
+      </SafeAreaView>
     </View>
   );
 }
@@ -492,9 +482,7 @@ export default function GroupChatRoomScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-  },
-  gradient: {
-    flex: 1,
+    backgroundColor: Palette.black,
   },
   safeArea: {
     flex: 1,
@@ -503,9 +491,9 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   scrollContent: {
-    paddingHorizontal: normalize(20),
-    paddingTop: normalize(12),
-    paddingBottom: normalize(16),
+    paddingHorizontal: 20,
+    paddingTop: 12,
+    paddingBottom: 16,
   },
   centerContent: {
     flexGrow: 1,
@@ -517,93 +505,99 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   loaderText: {
-    fontFamily: Typography.fonts.medium,
-    fontSize: normalize(14),
-    color: "#666666",
-    marginTop: hp(1.5),
+    fontFamily: FontFamily.medium,
+    fontSize: 14,
+    color: Palette.textMuted,
+    marginTop: 12,
   },
   emptyContainer: {
     alignItems: "center",
     justifyContent: "center",
-    paddingHorizontal: moderateScale(20),
+    paddingHorizontal: 20,
   },
   emptyIconCircle: {
-    width: moderateScale(64),
-    height: moderateScale(64),
-    borderRadius: normalize(32),
-    backgroundColor: "rgba(60, 97, 221, 0.08)",
+    width: 64,
+    height: 64,
+    borderRadius: Radius.pill,
+    backgroundColor: Palette.surface,
+    borderWidth: 1,
+    borderColor: Palette.border,
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: hp(2),
+    marginBottom: 16,
   },
   emptyTitle: {
-    fontFamily: Typography.fonts.bold,
-    fontSize: normalize(18),
-    color: "#111111",
-    marginBottom: hp(1),
+    fontFamily: FontFamily.medium,
+    fontSize: 22,
+    color: Palette.text,
+    marginBottom: 8,
   },
   emptySubtitle: {
-    fontFamily: Typography.fonts.regular,
-    fontSize: normalize(14),
-    color: "#666666",
+    fontFamily: FontFamily.regular,
+    fontSize: 15,
+    color: Palette.textMuted,
     textAlign: "center",
-    lineHeight: normalize(20),
+    lineHeight: 21,
   },
   systemMessageContainer: {
     alignItems: "center",
     justifyContent: "center",
-    marginVertical: normalize(12),
+    marginVertical: 12,
     width: "100%",
   },
   systemMessagePill: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "rgba(0, 0, 0, 0.05)",
-    borderRadius: normalize(12),
-    paddingHorizontal: normalize(12),
-    paddingVertical: normalize(6),
+    backgroundColor: Palette.surface,
+    borderWidth: 1,
+    borderColor: Palette.border,
+    borderRadius: Radius.pill,
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    maxWidth: "90%",
   },
   statusDot: {
-    width: normalize(6),
-    height: normalize(6),
-    borderRadius: normalize(3),
-    marginRight: normalize(6),
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    marginRight: 6,
   },
   statusDotReady: {
-    backgroundColor: "#34C759",
+    backgroundColor: Palette.accent,
   },
   statusDotPending: {
-    backgroundColor: "#FF9500",
+    backgroundColor: Palette.textMuted,
   },
   systemMessageText: {
-    fontFamily: Typography.fonts.medium,
-    fontSize: normalize(11),
-    color: "#6e6e73",
+    fontFamily: FontFamily.medium,
+    fontSize: 12,
+    color: Palette.textMuted,
+    flexShrink: 1,
   },
   messageGroup: {
     width: "100%",
-    marginBottom: normalize(2),
+    marginBottom: 2,
   },
   typingWrapper: {
-    marginLeft: normalize(12),
-    marginBottom: normalize(10),
+    marginBottom: 10,
   },
   typingHeader: {
     flexDirection: "row",
     alignItems: "center",
-    marginBottom: normalize(4),
+    marginBottom: 4,
+    marginLeft: 36,
   },
   typingHeaderText: {
-    fontFamily: Typography.fonts.bold,
-    fontSize: normalize(12),
-    color: "#3C61DD",
+    fontFamily: FontFamily.semibold,
+    fontSize: 12,
+    color: Palette.accentFg,
   },
   typingStatusText: {
-    fontFamily: Typography.fonts.regular,
-    fontSize: normalize(11),
-    color: "#8e8e93",
-    marginLeft: normalize(12),
-    marginTop: normalize(-4),
-    marginBottom: normalize(10),
+    fontFamily: FontFamily.regular,
+    fontSize: 12,
+    color: Palette.textSubtle,
+    marginLeft: 36,
+    marginTop: -4,
+    marginBottom: 10,
   },
 });

@@ -1,3 +1,4 @@
+import { Palette } from "@/constants/theme";
 import { Typography } from "@/constants/Typography";
 import { useSpeechRecognition } from "@/hooks/useSpeechRecognition";
 import { haptics } from "@/utils/haptics";
@@ -149,17 +150,7 @@ export const ChatInput = ({
   };
 
   // Color mappings for individual bars to form a beautiful gradient wave
-  const barColors = [
-    "#3C61DD",
-    "#4B5BE0",
-    "#5A55E3",
-    "#694FE6",
-    "#7849E9",
-    "#8743EC",
-    "#963DEF",
-    "#A537F2",
-    "#B431F5",
-  ];
+  const barColors = ["#243100", "#3F5409", "#5C7414", "#8FB02E", "#DBEF90", "#8FB02E", "#5C7414", "#3F5409", "#243100"];
 
   return (
     <View style={styles.bottomBarContainer}>
@@ -169,7 +160,8 @@ export const ChatInput = ({
             value={value}
             onChangeText={onChangeText}
             placeholder={placeholder}
-            placeholderTextColor="#747474"
+            placeholderTextColor={Palette.textSubtle}
+            selectionColor={Palette.accent}
             style={styles.input}
             onSubmitEditing={!disabled && !isAnimating ? onSend : undefined}
             returnKeyType="send"
@@ -186,7 +178,7 @@ export const ChatInput = ({
           accessibilityLabel="Start voice input"
           accessibilityRole="button"
         >
-          <Feather name="mic" size={normalize(22)} color={disabled || isAnimating ? "#8A8A8E" : "#1C1C1E"} />
+          <Feather name="mic" size={normalize(22)} color={disabled || isAnimating ? Palette.textSubtle : Palette.textSoft} />
         </TouchableOpacity>
 
         {/* Send or Stop button */}
@@ -200,7 +192,7 @@ export const ChatInput = ({
             <Ionicons
               name="stop"
               size={normalize(24)}
-              color="#3C61DD"
+              color={Palette.accentFg}
             />
           </TouchableOpacity>
         ) : (
@@ -213,7 +205,7 @@ export const ChatInput = ({
             <Ionicons
               name="paper-plane-outline"
               size={normalize(26)}
-              color={disabled || value.trim().length === 0 ? "#1C1C1E" : "#3C61DD"}
+              color={disabled || value.trim().length === 0 ? Palette.textSubtle : Palette.accentFg}
             />
           </TouchableOpacity>
         )}
@@ -255,7 +247,7 @@ export const ChatInput = ({
                 onPress={handleCancel}
                 accessibilityLabel="Cancel recording"
               >
-                <Ionicons name="close" size={normalize(24)} color="#E15252" />
+                <Ionicons name="close" size={normalize(24)} color={Palette.sos} />
               </TouchableOpacity>
               <Text style={styles.headerTitle}>Listening</Text>
               <TouchableOpacity
@@ -263,7 +255,7 @@ export const ChatInput = ({
                 onPress={handleDone}
                 accessibilityLabel="Complete recording"
               >
-                <Ionicons name="checkmark" size={normalize(20)} color="#FFFFFF" />
+                <Ionicons name="checkmark" size={normalize(20)} color={Palette.ink} />
               </TouchableOpacity>
             </View>
 
@@ -286,7 +278,7 @@ export const ChatInput = ({
                     style={[
                       styles.waveBar,
                       {
-                        backgroundColor: barColors[index] || "#3C61DD",
+                        backgroundColor: barColors[index] || Palette.accent,
                         transform: [{ scaleY: anim }],
                       },
                     ]}
@@ -315,21 +307,26 @@ const styles = StyleSheet.create({
   },
   inputWrapper: {
     flex: 1,
-    backgroundColor: "rgba(0, 0, 0, 0.04)",
-    height: normalize(48),
-    borderRadius: normalize(24),
+    backgroundColor: Palette.surface,
+    borderWidth: 1,
+    borderColor: Palette.borderStrong,
+    height: normalize(52),
+    borderRadius: normalize(26),
     justifyContent: "center",
     paddingHorizontal: normalize(18),
   },
   input: {
     fontFamily: Typography.fonts.regular,
-    fontSize: normalize(15),
-    color: "#1C1C1E",
+    fontSize: normalize(16),
+    color: Palette.text,
   },
   iconButton: {
-    width: normalize(40),
-    height: normalize(40),
-    borderRadius: normalize(20),
+    width: normalize(44),
+    height: normalize(44),
+    borderRadius: normalize(22),
+    backgroundColor: Palette.surface,
+    borderWidth: 1,
+    borderColor: Palette.border,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -341,10 +338,12 @@ const styles = StyleSheet.create({
   },
   backdrop: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: "rgba(255, 255, 255, 0.8)",
+    backgroundColor: "rgba(0, 0, 0, 0.7)",
   },
   sheetContainer: {
-    backgroundColor: "#ecf7ff",
+    backgroundColor: Palette.surface,
+    borderWidth: 1,
+    borderColor: Palette.border,
     borderTopLeftRadius: normalize(28),
     borderTopRightRadius: normalize(28),
     paddingTop: normalize(16),
@@ -366,18 +365,18 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontFamily: Typography.fonts.medium,
     fontSize: normalize(16),
-    color: "#747474",
+    color: Palette.textMuted,
   },
   headerButton: {
     width: normalize(40),
     height: normalize(40),
     borderRadius: normalize(20),
-    backgroundColor: "rgba(0, 0, 0, 0.04)",
+    backgroundColor: Palette.surfaceRaised,
     alignItems: "center",
     justifyContent: "center",
   },
   doneButtonBg: {
-    backgroundColor: "#3C61DD",
+    backgroundColor: Palette.accent,
   },
   transcriptBox: {
     minHeight: normalize(80),
@@ -389,12 +388,12 @@ const styles = StyleSheet.create({
   transcriptText: {
     fontFamily: Typography.fonts.medium,
     fontSize: normalize(20),
-    color: "#1C1C1E",
+    color: Palette.text,
     textAlign: "center",
     lineHeight: normalize(28),
   },
   placeholderText: {
-    color: "#B4B4B4",
+    color: Palette.textSubtle,
   },
   visualizerContainer: {
     height: normalize(60),

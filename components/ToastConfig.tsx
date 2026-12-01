@@ -1,128 +1,65 @@
-import { Colors } from "@/constants/theme";
-import { Typography } from "@/constants/Typography";
+import { FontFamily, Palette, Radius } from "@/constants/theme";
 import { hp, moderateScale, normalize } from "@/utils/responsive";
 import { Feather } from "@expo/vector-icons";
-import { LinearGradient } from "expo-linear-gradient";
 import React from "react";
 import { Platform, StyleSheet, Text, TouchableOpacity, View } from "react-native";
-import { BaseToast, ErrorToast, ToastConfig as ToastConfigType } from "react-native-toast-message";
+import {
+  BaseToast,
+  BaseToastProps,
+  ErrorToast,
+  ToastConfig as ToastConfigType,
+} from "react-native-toast-message";
+
+const toastStyle = (accent: string) => ({
+  borderLeftColor: accent,
+  borderLeftWidth: 4,
+  backgroundColor: Palette.surface,
+  borderWidth: 1,
+  borderColor: Palette.borderStrong,
+  height: "auto" as const,
+  minHeight: 70,
+  paddingVertical: 10,
+  borderRadius: Radius.md,
+  shadowColor: "#000",
+  shadowOffset: { width: 0, height: 8 },
+  shadowOpacity: 0.5,
+  shadowRadius: 16,
+  elevation: 8,
+  width: "90%" as const,
+});
+
+const sharedProps: Partial<BaseToastProps> = {
+  text2NumberOfLines: 2,
+  contentContainerStyle: { paddingHorizontal: 15 },
+  text1Style: {
+    fontFamily: FontFamily.semibold,
+    fontSize: 16,
+    color: Palette.text,
+  },
+  text2Style: {
+    fontFamily: FontFamily.regular,
+    fontSize: 13,
+    lineHeight: 18,
+    color: Palette.textMuted,
+  },
+};
 
 export const toastConfig: ToastConfigType = {
-  success: (props) => (
-    <BaseToast
-      {...props}
-      text2NumberOfLines={2}
-      style={{
-        borderLeftColor: Colors.brand.dotGreen,
-        backgroundColor: "#FFFFFF",
-        height: "auto",
-        minHeight: 70,
-        paddingVertical: 10,
-        borderRadius: 12,
-        shadowColor: "#000",
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.1,
-        shadowRadius: 8,
-        elevation: 5,
-        borderLeftWidth: 5,
-        width: "90%",
-      }}
-      contentContainerStyle={{ paddingHorizontal: 15 }}
-      text1Style={{
-        fontFamily: Typography.fonts.medium,
-        fontSize: 16,
-        color: "#111",
-      }}
-      text2Style={{
-        fontFamily: Typography.fonts.regular,
-        fontSize: 13,
-        color: "#666",
-      }}
-    />
-  ),
-  error: (props) => (
-    <ErrorToast
-      {...props}
-      text2NumberOfLines={2}
-      style={{
-        borderLeftColor: "#FF5252",
-        backgroundColor: "#FFFFFF",
-        height: "auto",
-        minHeight: 70,
-        paddingVertical: 10,
-        borderRadius: 12,
-        shadowColor: "#000",
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.1,
-        shadowRadius: 8,
-        elevation: 5,
-        borderLeftWidth: 5,
-        width: "90%",
-      }}
-      contentContainerStyle={{ paddingHorizontal: 15 }}
-      text1Style={{
-        fontFamily: Typography.fonts.medium,
-        fontSize: 16,
-        color: "#111",
-      }}
-      text2Style={{
-        fontFamily: Typography.fonts.regular,
-        fontSize: 13,
-        color: "#666",
-      }}
-    />
-  ),
-  info: (props) => (
-    <BaseToast
-      {...props}
-      text2NumberOfLines={2}
-      style={{
-        borderLeftColor: Colors.therapy.blue,
-        backgroundColor: "#FFFFFF",
-        height: "auto",
-        minHeight: 70,
-        paddingVertical: 10,
-        borderRadius: 12,
-        shadowColor: "#000",
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.1,
-        shadowRadius: 8,
-        elevation: 5,
-        borderLeftWidth: 5,
-        width: "90%",
-      }}
-      contentContainerStyle={{ paddingHorizontal: 15 }}
-      text1Style={{
-        fontFamily: Typography.fonts.medium,
-        fontSize: 16,
-        color: "#111",
-      }}
-      text2Style={{
-        fontFamily: Typography.fonts.regular,
-        fontSize: 13,
-        color: "#666",
-      }}
-    />
-  ),
+  success: (props) => <BaseToast {...props} {...sharedProps} style={toastStyle(Palette.accent)} />,
+  error: (props) => <ErrorToast {...props} {...sharedProps} style={toastStyle(Palette.danger)} />,
+  info: (props) => <BaseToast {...props} {...sharedProps} style={toastStyle(Palette.textSoft)} />,
   inAppNotification: ({ text1, text2, props }) => (
     <TouchableOpacity
       activeOpacity={0.95}
       onPress={props?.onPress}
       style={styles.notificationContainer}
+      accessibilityRole="button"
     >
-      <LinearGradient
-        colors={[Colors.gradient.start, Colors.gradient.end]}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 0 }}
-        style={styles.leftStripe}
-      />
+      <View style={styles.leftStripe} />
       <View style={styles.contentRow}>
-        <LinearGradient
-          colors={[Colors.gradient.start, Colors.gradient.end]}
-          style={styles.iconWrapper}
-        >
-          <Feather name="bell" size={normalize(16)} color="#FFFFFF" />
-        </LinearGradient>
+        <View style={styles.iconWrapper}>
+          <Feather name="bell" size={normalize(16)} color={Palette.accentFg} />
+        </View>
 
         <View style={styles.textContainer}>
           <View style={styles.headerRow}>
@@ -138,7 +75,7 @@ export const toastConfig: ToastConfigType = {
         </View>
 
         <View style={styles.arrowWrapper}>
-          <Feather name="chevron-right" size={normalize(16)} color="#A0A0A0" />
+          <Feather name="chevron-right" size={normalize(16)} color={Palette.textSubtle} />
         </View>
       </View>
     </TouchableOpacity>
@@ -148,21 +85,24 @@ export const toastConfig: ToastConfigType = {
 const styles = StyleSheet.create({
   notificationContainer: {
     width: "92%",
-    backgroundColor: "#FFFFFF",
-    borderRadius: normalize(16),
+    backgroundColor: Palette.surface,
+    borderWidth: 1,
+    borderColor: Palette.borderStrong,
+    borderRadius: Radius.md,
     flexDirection: "row",
     overflow: "hidden",
     shadowColor: "#000",
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.12,
-    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.5,
+    shadowRadius: 16,
     elevation: 8,
     alignSelf: "center",
     marginTop: Platform.OS === "ios" ? hp(1.5) : hp(2.5),
   },
   leftStripe: {
-    width: 6,
+    width: 4,
     height: "100%",
+    backgroundColor: Palette.accent,
   },
   contentRow: {
     flex: 1,
@@ -172,9 +112,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: moderateScale(14),
   },
   iconWrapper: {
-    width: normalize(32),
-    height: normalize(32),
-    borderRadius: normalize(16),
+    width: 36,
+    height: 36,
+    borderRadius: Radius.sm,
+    backgroundColor: Palette.surfaceRaised,
     justifyContent: "center",
     alignItems: "center",
     marginRight: moderateScale(12),
@@ -188,29 +129,29 @@ const styles = StyleSheet.create({
     marginBottom: hp(0.3),
   },
   appTitle: {
-    fontFamily: Typography.fonts.bold,
-    fontSize: normalize(10),
-    color: "#5858E8",
+    fontFamily: FontFamily.bold,
+    fontSize: normalize(11),
+    color: Palette.accentFg,
     letterSpacing: 0.8,
   },
   dot: {
     width: 4,
     height: 4,
     borderRadius: 2,
-    backgroundColor: "#A0A0A0",
+    backgroundColor: Palette.textSubtle,
     marginHorizontal: moderateScale(6),
   },
   notificationTitle: {
     flex: 1,
-    fontFamily: Typography.fonts.bold,
-    fontSize: normalize(13),
-    color: "#111111",
+    fontFamily: FontFamily.semibold,
+    fontSize: normalize(14),
+    color: Palette.text,
   },
   notificationBody: {
-    fontFamily: Typography.fonts.regular,
-    fontSize: normalize(12),
-    color: "#555555",
-    lineHeight: normalize(16),
+    fontFamily: FontFamily.regular,
+    fontSize: normalize(13),
+    color: Palette.textMuted,
+    lineHeight: normalize(18),
   },
   arrowWrapper: {
     marginLeft: moderateScale(10),

@@ -1,10 +1,10 @@
+import { SText } from "@/components/soul";
 import { UserInitialsAvatar } from "@/components/ui/UserInitialsAvatar";
-import { Typography } from "@/constants/Typography";
+import { FontFamily, Palette, Radius } from "@/constants/theme";
 import { Therapist } from "@/types/therapist";
-import { hp, moderateScale, normalize } from "@/utils/responsive";
-import { Feather, FontAwesome } from "@expo/vector-icons";
+import { Feather } from "@expo/vector-icons";
 import React from "react";
-import { Image, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { Image, Pressable, StyleSheet, View } from "react-native";
 
 interface TherapistListItemProps {
   therapist: Therapist;
@@ -12,169 +12,157 @@ interface TherapistListItemProps {
 }
 
 export const TherapistListItem = ({ therapist, onPress }: TherapistListItemProps) => {
-  const renderStars = (rating: number) => {
-    const stars = [];
-    for (let i = 1; i <= 5; i++) {
-      if (rating >= i) {
-        stars.push(
-          <FontAwesome
-            key={i}
-            name="star"
-            size={normalize(14)}
-            color="#FFC107"
-            style={styles.starIcon}
-          />,
-        );
-      } else if (rating >= i - 0.5) {
-        stars.push(
-          <FontAwesome
-            key={i}
-            name="star-half-o"
-            size={normalize(14)}
-            color="#FFC107"
-            style={styles.starIcon}
-          />,
-        );
-      } else {
-        stars.push(
-          <FontAwesome
-            key={i}
-            name="star-o"
-            size={normalize(14)}
-            color="#E0E0E0"
-            style={styles.starIcon}
-          />,
-        );
-      }
-    }
-    return stars;
-  };
+  const specs = therapist.specialization ?? [];
+  const role =
+    specs.length > 0
+      ? `${specs[0]} · ${therapist.experience_years} yrs`
+      : `General practitioner · ${therapist.experience_years} yrs`;
 
   return (
-    <TouchableOpacity style={styles.therapistListItem} activeOpacity={0.7} onPress={onPress}>
-      <View style={styles.therapistListLeft}>
-        <View style={styles.listAvatarContainer}>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${therapist.full_name}, view profile`}
+      onPress={onPress}
+      style={({ pressed }) => [styles.card, pressed && { opacity: 0.92 }]}
+    >
+      <View style={styles.topRow}>
+        <View style={styles.avatar}>
           {therapist.profile_photo ? (
-            <Image source={{ uri: therapist.profile_photo }} style={styles.avatar} />
+            <Image source={{ uri: therapist.profile_photo }} style={styles.avatarImg} />
           ) : (
-            <UserInitialsAvatar name={therapist.full_name} textSize={normalize(18)} />
+            <UserInitialsAvatar
+              name={therapist.full_name}
+              textSize={18}
+              style={{ borderRadius: 27 }}
+            />
           )}
         </View>
-        <View style={styles.listInfo}>
-          <Text style={styles.therapistName}>{therapist.full_name}</Text>
+        <View style={styles.info}>
+          <SText variant="heading" color={Palette.ink} style={styles.name} numberOfLines={1}>
+            {therapist.full_name}
+          </SText>
+          <SText variant="bodySmall" color={Palette.inkMuted} numberOfLines={1}>
+            {role}
+          </SText>
+        </View>
+      </View>
+
+      {specs.length > 0 && (
+        <View style={styles.tags}>
+          {specs.slice(0, 3).map((t) => (
+            <View key={t} style={styles.tag}>
+              <SText variant="caption" color="#2A2A30" style={styles.tagText}>
+                {t}
+              </SText>
+            </View>
+          ))}
+        </View>
+      )}
+
+      <View style={styles.footer}>
+        <View style={{ flex: 1, gap: 1 }}>
           <View style={styles.ratingRow}>
             {therapist.total_reviews > 0 ? (
               <>
-                <View style={styles.starsContainer}>{renderStars(therapist.average_rating)}</View>
-                <Text style={styles.reviewsCountText}>
-                  {`(${therapist.total_reviews} reviews)`}
-                </Text>
+                <Feather name="star" size={13} color={Palette.accentText} />
+                <SText variant="caption" color={Palette.accentText} style={styles.bold}>
+                  {`${therapist.average_rating.toFixed(1)} · ${therapist.total_reviews} reviews`}
+                </SText>
               </>
             ) : (
-              <Text style={styles.noRatingsText}>No ratings yet</Text>
+              <SText variant="caption" color={Palette.accentText} style={styles.bold}>
+                New on Soul
+              </SText>
             )}
           </View>
-          <Text style={styles.specializationText} numberOfLines={2}>
-            {therapist.specialization && therapist.specialization.length > 0
-              ? `Specialized in ${therapist.specialization.join(", ")}`
-              : "General Practitioner"}
-          </Text>
-          <View style={styles.costBadge}>
-            <Feather name="tag" size={normalize(12)} color="#3C61DD" style={styles.costIcon} />
-            <Text style={styles.costText}>{`Rs. ${therapist.session_cost ?? 100} / session`}</Text>
-          </View>
+          <SText variant="bodySmall" color={Palette.inkMuted}>
+            {`Rs. ${therapist.session_cost ?? 100} / session`}
+          </SText>
         </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Book ${therapist.full_name}`}
+          onPress={onPress}
+          hitSlop={4}
+          style={({ pressed }) => [styles.book, pressed && { opacity: 0.85 }]}
+        >
+          <SText variant="label" color={Palette.white} style={{ fontSize: 15 }}>
+            Book
+          </SText>
+        </Pressable>
       </View>
-      <Feather name="chevron-right" size={normalize(24)} color="#A0A0A0" />
-    </TouchableOpacity>
+    </Pressable>
   );
 };
 
 const styles = StyleSheet.create({
-  therapistListItem: {
+  card: {
+    backgroundColor: Palette.mist,
+    borderRadius: Radius.lg,
+    padding: 16,
+    gap: 12,
+  },
+  topRow: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
-    backgroundColor: "#FFF",
-    borderRadius: normalize(16),
-    padding: moderateScale(12),
-    marginBottom: hp(1.5),
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 10,
-    elevation: 1,
-  },
-  therapistListLeft: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: moderateScale(15),
-  },
-  listAvatarContainer: {
-    width: moderateScale(50),
-    height: moderateScale(50),
-    borderRadius: normalize(25),
-    backgroundColor: "#D1E5FF",
-    overflow: "hidden",
+    gap: 12,
   },
   avatar: {
+    width: 54,
+    height: 54,
+    borderRadius: 27,
+    overflow: "hidden",
+    backgroundColor: Palette.ink,
+  },
+  avatarImg: {
     width: "100%",
     height: "100%",
   },
-  listInfo: {
+  info: {
     flex: 1,
+    minWidth: 0,
+    gap: 2,
   },
-  therapistName: {
-    fontFamily: Typography.fonts.bold,
-    fontSize: normalize(16),
-    color: "#000",
+  name: {
+    fontSize: 18,
+  },
+  tags: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 6,
+  },
+  tag: {
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    borderRadius: 14,
+    backgroundColor: Palette.white,
+  },
+  tagText: {
+    fontFamily: FontFamily.semibold,
+  },
+  footer: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: "#E4E4EA",
   },
   ratingRow: {
     flexDirection: "row",
     alignItems: "center",
-    marginTop: hp(0.3),
+    gap: 4,
   },
-  starIcon: {
-    marginRight: moderateScale(4),
+  bold: {
+    fontFamily: FontFamily.bold,
   },
-  starsContainer: {
-    flexDirection: "row",
+  book: {
+    height: 44,
+    paddingHorizontal: 20,
+    borderRadius: Radius.pill,
+    backgroundColor: Palette.ink,
     alignItems: "center",
-    marginRight: moderateScale(2),
-  },
-  reviewsCountText: {
-    fontFamily: Typography.fonts.regular,
-    fontSize: normalize(12),
-    color: "#666",
-  },
-  noRatingsText: {
-    fontFamily: Typography.fonts.medium,
-    fontSize: normalize(12),
-    color: "#999",
-  },
-  specializationText: {
-    fontFamily: Typography.fonts.regular,
-    fontSize: normalize(13),
-    color: "#999",
-    marginTop: hp(0.5),
-  },
-  costBadge: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "#E2F4FF",
-    paddingHorizontal: moderateScale(8),
-    paddingVertical: moderateScale(4),
-    borderRadius: normalize(6),
-    alignSelf: "flex-start",
-    marginTop: hp(0.8),
-  },
-  costIcon: {
-    marginRight: moderateScale(4),
-  },
-  costText: {
-    fontFamily: Typography.fonts.bold,
-    fontSize: normalize(12),
-    color: "#3C61DD",
+    justifyContent: "center",
   },
 });

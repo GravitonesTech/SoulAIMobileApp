@@ -5,7 +5,10 @@ import { BackHandler } from "react-native";
 
 const EXIT_APP_ROUTES = [
   "/",
-  "/chatstarter",
+  "/today",
+  "/talk",
+  "/heal",
+  "/human-therapists",
   "/login",
   "/signup",
   "/forgot-password",
@@ -17,6 +20,7 @@ const EXIT_APP_ROUTES = [
   "/userdetailinput",
   "/experience",
   "/onboarding_one",
+  "/welcome",
   "/onboarding_two",
   "/onboarding_three",
 ];
@@ -50,7 +54,7 @@ export default function GlobalBackHandler() {
           },
         );
       } else {
-        router.replace("/chatstarter");
+        router.replace("/today");
       }
       return true; // Prevent default behavior (exiting immediately)
     };

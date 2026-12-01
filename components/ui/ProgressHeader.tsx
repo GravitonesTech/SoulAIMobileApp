@@ -1,3 +1,4 @@
+import { Palette, fgA } from "@/constants/theme";
 import { moderateScale, normalize, wp } from "@/utils/responsive";
 import { Feather } from "@expo/vector-icons";
 import { DimensionValue, Platform, StyleSheet, TouchableOpacity, View } from "react-native";
@@ -20,8 +21,13 @@ interface ProgressHeaderProps {
 export const ProgressHeader = ({ progress, onBack, hideProgress = false }: ProgressHeaderProps) => {
   return (
     <View style={styles.topNavContainer}>
-      <TouchableOpacity onPress={onBack} style={styles.backButton}>
-        <Feather name="arrow-left" size={normalize(24)} color="#111111" />
+      <TouchableOpacity
+        onPress={onBack}
+        style={styles.backButton}
+        accessibilityRole="button"
+        accessibilityLabel="Go back"
+      >
+        <Feather name="arrow-left" size={normalize(20)} color={Palette.text} />
       </TouchableOpacity>
       {!hideProgress && progress && (
         <View style={styles.progressTrack}>
@@ -49,19 +55,26 @@ const styles = StyleSheet.create({
     width: "100%",
   },
   backButton: {
-    padding: moderateScale(4),
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: Palette.surface,
+    borderWidth: 1,
+    borderColor: Palette.borderStrong,
+    alignItems: "center",
+    justifyContent: "center",
     marginRight: wp(4),
   },
   progressTrack: {
     flex: 1,
     height: normalize(6),
-    backgroundColor: "rgba(60, 97, 221, 0.1)",
-    borderRadius: normalize(2),
+    backgroundColor: fgA(0.12),
+    borderRadius: normalize(3),
     overflow: "hidden",
   },
   progressFill: {
     height: "100%",
-    backgroundColor: "#3C61DD",
+    backgroundColor: Palette.accent,
     borderRadius: normalize(10),
   },
 });

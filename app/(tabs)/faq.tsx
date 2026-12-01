@@ -1,12 +1,11 @@
 import { AppHeader } from "@/components/ui/AppHeader";
 import { ENDPOINTS } from "@/constants/endpoints";
-import { Typography } from "@/constants/Typography";
+import { FontFamily, Palette, Radius, Space, TextStyles, accentA } from "@/constants/theme";
 import { FaqItem, FaqResponseData } from "@/types/api";
 import { apiClient } from "@/utils/api";
-import { moderateScale, normalize } from "@/utils/responsive";
+import { moderateScale } from "@/utils/responsive";
 import { Feather } from "@expo/vector-icons";
 import * as Clipboard from "expo-clipboard";
-import { LinearGradient } from "expo-linear-gradient";
 import React, { useEffect, useState } from "react";
 import {
   ActivityIndicator,
@@ -72,18 +71,13 @@ export default function FAQScreen() {
   };
 
   return (
-    <LinearGradient
-      colors={["#FFFFFF", "#E2F4FF"]}
-      start={{ x: 0.1, y: 0.1 }}
-      end={{ x: 1, y: 1 }}
-      style={styles.container}
-    >
+    <View style={styles.container}>
       <SafeAreaView style={styles.safeArea} edges={["top", "left", "right"]}>
         <AppHeader leftIcon="arrow-left" title="FAQ" />
 
         {isLoading ? (
           <View style={styles.loadingContainer}>
-            <ActivityIndicator size="large" color="#3C61DD" />
+            <ActivityIndicator size="large" color={Palette.accentFg} />
           </View>
         ) : (
           <ScrollView
@@ -91,24 +85,37 @@ export default function FAQScreen() {
             contentContainerStyle={styles.scrollContent}
             showsVerticalScrollIndicator={false}
           >
+            <View style={styles.intro}>
+              <Text style={styles.introTitle}>Questions, answered</Text>
+              <Text style={styles.introBody}>Tap a question to see the answer.</Text>
+            </View>
+
             {faqs.map((item) => {
               const isExpanded = expandedId === item.id;
               const sortedAnswers = (item.answers || []).sort((a, b) => a.order - b.order);
               const isList = sortedAnswers.length > 1;
 
               return (
-                <Animated.View layout={LinearTransition} key={item.id} style={styles.faqItem}>
+                <Animated.View
+                  layout={LinearTransition}
+                  key={item.id}
+                  style={[styles.faqItem, isExpanded && styles.faqItemOpen]}
+                >
                   <TouchableOpacity
                     style={styles.questionRow}
                     onPress={() => toggleExpand(item.id)}
                     activeOpacity={0.7}
+                    accessibilityRole="button"
+                    accessibilityState={{ expanded: isExpanded }}
                   >
                     <Text style={styles.questionText}>{item.question}</Text>
-                    <Feather
-                      name={isExpanded ? "chevron-up" : "chevron-down"}
-                      size={normalize(20)}
-                      color="#8A8A8E"
-                    />
+                    <View style={[styles.chevron, isExpanded && styles.chevronOpen]}>
+                      <Feather
+                        name={isExpanded ? "chevron-up" : "chevron-down"}
+                        size={18}
+                        color={isExpanded ? Palette.ink : Palette.textSoft}
+                      />
+                    </View>
                   </TouchableOpacity>
 
                   {isExpanded && (
@@ -128,8 +135,11 @@ export default function FAQScreen() {
                                 onPress={() => copyToClipboard(ans.answer_text)}
                                 style={styles.inlineCopyButton}
                                 activeOpacity={0.8}
+                                accessibilityRole="button"
+                                accessibilityLabel="Copy prompt"
+                                hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
                               >
-                                <Feather name="copy" size={normalize(14)} color="#3C61DD" />
+                                <Feather name="copy" size={14} color={Palette.accentFg} />
                                 <Text style={styles.inlineCopyButtonText}>Copy</Text>
                               </TouchableOpacity>
                             </View>
@@ -150,13 +160,14 @@ export default function FAQScreen() {
           </ScrollView>
         )}
       </SafeAreaView>
-    </LinearGradient>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    backgroundColor: Palette.black,
   },
   safeArea: {
     flex: 1,
@@ -165,76 +176,94 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   scrollContent: {
-    paddingHorizontal: moderateScale(20),
-    paddingTop: moderateScale(10),
+    paddingHorizontal: Space.screen,
+    paddingTop: Space.sm,
     paddingBottom: moderateScale(40),
+    gap: Space.md,
+  },
+  intro: {
+    gap: 4,
+    marginBottom: Space.md,
+  },
+  introTitle: {
+    ...TextStyles.display,
+    color: Palette.text,
+  },
+  introBody: {
+    ...TextStyles.body,
+    color: Palette.textMuted,
   },
   faqItem: {
-    borderBottomWidth: 1,
-    borderBottomColor: "rgba(0,0,0,0.04)",
+    backgroundColor: Palette.surface,
+    borderRadius: Radius.lg,
+    borderWidth: 1,
+    borderColor: Palette.border,
+    paddingHorizontal: Space.xl,
+  },
+  faqItemOpen: {
+    borderColor: Palette.borderStrong,
   },
   questionRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingVertical: moderateScale(24),
+    minHeight: 64,
+    paddingVertical: Space.lg,
+    gap: Space.md,
   },
   questionText: {
     flex: 1,
-    fontFamily: Typography.fonts.medium,
-    fontSize: normalize(16),
-    color: "#111111",
-    lineHeight: normalize(22),
-    paddingRight: moderateScale(20),
+    ...TextStyles.heading,
+    fontFamily: FontFamily.medium,
+    fontSize: 16,
+    color: Palette.text,
+  },
+  chevron: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: Palette.surfaceRaised,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  chevronOpen: {
+    backgroundColor: Palette.accent,
   },
   answerContainer: {
-    paddingBottom: moderateScale(24),
-    paddingTop: moderateScale(4),
+    paddingBottom: Space.xl,
   },
   answerText: {
-    fontFamily: Typography.fonts.regular,
-    fontSize: normalize(14),
-    color: "#8A8A8E",
-    lineHeight: normalize(22),
-  },
-  copyButton: {
-    alignSelf: "flex-end",
-    marginTop: moderateScale(10),
-    padding: moderateScale(4),
-  },
-  copyButtonText: {
-    fontFamily: Typography.fonts.medium,
-    fontSize: normalize(14),
-    color: "#3C61DD",
+    ...TextStyles.bodySmall,
+    lineHeight: 22,
+    color: Palette.textMuted,
   },
   promptListContainer: {
-    gap: moderateScale(12),
-    marginTop: moderateScale(4),
+    gap: Space.sm,
   },
   promptRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    backgroundColor: "#F2F9FF",
-    padding: moderateScale(12),
-    borderRadius: normalize(10),
-    gap: moderateScale(10),
+    backgroundColor: Palette.surfaceRaised,
+    padding: Space.md,
+    borderRadius: Radius.md,
+    borderWidth: 1,
+    borderColor: Palette.border,
+    gap: Space.md,
   },
   inlineCopyButton: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#FFFFFF",
-    paddingHorizontal: moderateScale(10),
-    paddingVertical: moderateScale(6),
-    borderRadius: normalize(8),
+    minHeight: 36,
+    paddingHorizontal: Space.md,
+    borderRadius: Radius.pill,
     borderWidth: 1,
-    borderColor: "#E2F4FF",
-    gap: moderateScale(4),
+    borderColor: accentA(0.35),
+    gap: Space.xs,
   },
   inlineCopyButtonText: {
-    fontFamily: Typography.fonts.medium,
-    fontSize: normalize(12),
-    color: "#3C61DD",
+    ...TextStyles.micro,
+    color: Palette.accentFg,
   },
   loadingContainer: {
     flex: 1,

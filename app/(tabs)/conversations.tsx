@@ -5,11 +5,12 @@ import { RenameModal } from "@/components/conversations/RenameModal";
 import { AppHeader } from "@/components/ui/AppHeader";
 import { ENDPOINTS } from "@/constants/endpoints";
 import { type Conversation } from "@/constants/StaticData";
-import { Typography } from "@/constants/Typography";
+import { EmptyState } from "@/components/illustrations";
+import { PillButton } from "@/components/soul";
+import { FontFamily, Palette, Radius } from "@/constants/theme";
 import { apiClient } from "@/utils/api";
-import { hp, moderateScale, normalize, wp } from "@/utils/responsive";
+import { moderateScale } from "@/utils/responsive";
 import { toast } from "@/utils/toast";
-import { Feather } from "@expo/vector-icons";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import React, { useCallback, useRef, useState } from "react";
 import {
@@ -19,15 +20,15 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
 type ConversationSection = "today" | "yesterday" | "older";
 
 export default function ConversationsScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { initialMessage } = useLocalSearchParams<{ initialMessage: string }>();
 
   const [isLoading, setIsLoading] = useState(true);
@@ -272,7 +273,7 @@ export default function ConversationsScreen() {
       item.subtitle.toLowerCase().includes("breathing");
     if (isBreathing) {
       router.push({
-        pathname: "/(drawer)/breathing",
+        pathname: "/(tabs)/breathing",
         params: {
           sessionId: item.id,
         },
@@ -291,20 +292,20 @@ export default function ConversationsScreen() {
 
   return (
     <View style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
+      <SafeAreaView style={styles.safeArea} edges={["top"]}>
         {/* Header Bar */}
         <AppHeader title="Conversations" />
 
         {/* Global Loading Overlay */}
         {(isRenaming || isDeleting) && (
           <View style={styles.actionLoadingOverlay}>
-            <ActivityIndicator size="large" color="#3C61DD" />
+            <ActivityIndicator size="large" color={Palette.accentFg} />
           </View>
         )}
 
         {isLoading && !refreshing ? (
           <View style={styles.loadingContainer}>
-            <ActivityIndicator size="large" color="#3C61DD" />
+            <ActivityIndicator size="large" color={Palette.accentFg} />
           </View>
         ) : (
           <ScrollView
@@ -314,8 +315,9 @@ export default function ConversationsScreen() {
               <RefreshControl
                 refreshing={refreshing}
                 onRefresh={onRefresh}
-                colors={["#3C61DD"]}
-                tintColor="#3C61DD"
+                colors={[Palette.accentFg]}
+                progressBackgroundColor={Palette.surface}
+                tintColor={Palette.accentFg}
               />
             }
           >
@@ -325,24 +327,14 @@ export default function ConversationsScreen() {
             {todayConversations.length === 0 &&
             yesterdayConversations.length === 0 &&
             olderConversations.length === 0 ? (
-              <View style={styles.emptyContainer}>
-                <Feather
-                  name="message-square"
-                  size={normalize(48)}
-                  color="#A0A0A0"
-                  style={styles.emptyIcon}
-                />
-                <Text style={styles.emptyTitle}>No conversations yet</Text>
-                <Text style={styles.emptySubtitle}>
-                  Start a chat to get guidance and supportive coaching.
-                </Text>
-                <TouchableOpacity
-                  style={styles.emptyButton}
-                  onPress={() => router.push("/chatstarter")}
-                >
-                  <Text style={styles.emptyButtonText}>Start a new chat</Text>
-                </TouchableOpacity>
-              </View>
+              <EmptyState
+                illustration="conversations"
+                title="Your conversations live here"
+                message="Every chat with Soul AI is saved privately, so you can pick up right where you left off."
+                actionLabel="Start a conversation"
+                actionIcon="message-circle"
+                onAction={() => router.push("/talk")}
+              />
             ) : (
               <>
                 {todayConversations.length > 0 && (
@@ -428,10 +420,12 @@ export default function ConversationsScreen() {
         />
 
         {/* FAB: New Chat */}
-        <TouchableOpacity style={styles.fab} onPress={() => router.push("/chatstarter")}>
-          <Feather name="plus" size={normalize(24)} color="#FFF" />
-          <Text style={styles.fabText}>New chat</Text>
-        </TouchableOpacity>
+        <PillButton
+          title="New chat"
+          icon="plus"
+          onPress={() => router.push("/talk")}
+          style={[styles.fab, { bottom: Math.max(insets.bottom, 16) + 8 }]}
+        />
       </SafeAreaView>
     </View>
   );
@@ -440,84 +434,32 @@ export default function ConversationsScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#EEF7FF",
+    backgroundColor: Palette.black,
   },
   safeArea: {
     flex: 1,
   },
-  headerBar: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: moderateScale(20),
-    paddingVertical: moderateScale(15),
-  },
-  headerTitle: {
-    fontFamily: Typography.fonts.medium,
-    fontSize: normalize(20),
-    color: "#000",
-  },
-  avatarContainer: {
-    width: moderateScale(36),
-    height: moderateScale(36),
-    borderRadius: normalize(18),
-    overflow: "hidden",
-    backgroundColor: "#D1E5FF",
-  },
-  avatar: {
-    width: "100%",
-    height: "100%",
-  },
   scrollContent: {
-    paddingHorizontal: moderateScale(20),
-    paddingBottom: moderateScale(96),
+    paddingHorizontal: 20,
+    paddingTop: 4,
+    paddingBottom: 120,
   },
   sectionLabel: {
-    fontFamily: Typography.fonts.regular,
-    fontSize: normalize(12),
-    color: "#8A8A8E",
-    marginBottom: hp(1),
-    marginTop: hp(2),
-    letterSpacing: 1,
+    fontFamily: FontFamily.semibold,
+    fontSize: 12,
+    color: Palette.textSubtle,
+    marginBottom: 10,
+    marginTop: 20,
+    letterSpacing: 1.2,
   },
   sectionLabelSpacing: {
-    marginTop: hp(2.5),
+    marginTop: 24,
   },
-
-  conversationsCard: {
-    backgroundColor: "#FFF",
-    borderRadius: normalize(15),
-    paddingVertical: moderateScale(5),
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 10,
-    elevation: 2,
-  },
-
+  conversationsCard: {},
   fab: {
     position: "absolute",
-    bottom: hp(4),
-    right: moderateScale(20),
-    backgroundColor: "#3C61DD",
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: moderateScale(20),
-    paddingVertical: moderateScale(12),
-    borderRadius: normalize(30),
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.2,
-    shadowRadius: 8,
-    elevation: 5,
+    right: 20,
   },
-  fabText: {
-    fontFamily: Typography.fonts.medium,
-    fontSize: normalize(16),
-    color: "#FFF",
-    marginLeft: wp(2),
-  },
-
   loadingContainer: {
     flex: 1,
     justifyContent: "center",
@@ -526,45 +468,37 @@ const styles = StyleSheet.create({
   emptyContainer: {
     alignItems: "center",
     justifyContent: "center",
-    paddingVertical: hp(8),
-    paddingHorizontal: wp(6),
+    paddingVertical: 56,
+    paddingHorizontal: 24,
   },
   emptyIcon: {
-    marginBottom: hp(2),
+    width: 64,
+    height: 64,
+    borderRadius: Radius.pill,
+    backgroundColor: Palette.surface,
+    borderWidth: 1,
+    borderColor: Palette.border,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 16,
   },
   emptyTitle: {
-    fontFamily: Typography.fonts.bold,
-    fontSize: normalize(18),
-    color: "#1C1C1E",
-    marginBottom: hp(1),
+    fontFamily: FontFamily.medium,
+    fontSize: 22,
+    color: Palette.text,
+    marginBottom: 8,
   },
   emptySubtitle: {
-    fontFamily: Typography.fonts.regular,
-    fontSize: normalize(14),
-    color: "#8A8A8E",
+    fontFamily: FontFamily.regular,
+    fontSize: 15,
+    color: Palette.textMuted,
     textAlign: "center",
-    marginBottom: hp(3),
-    lineHeight: normalize(20),
-  },
-  emptyButton: {
-    backgroundColor: "#3C61DD",
-    paddingHorizontal: moderateScale(24),
-    paddingVertical: moderateScale(12),
-    borderRadius: normalize(25),
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 2,
-  },
-  emptyButtonText: {
-    fontFamily: Typography.fonts.medium,
-    fontSize: normalize(15),
-    color: "#FFF",
+    marginBottom: 24,
+    lineHeight: 21,
   },
   actionLoadingOverlay: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: "rgba(255, 255, 255, 0.6)",
+    backgroundColor: "rgba(0,0,0,0.6)",
     justifyContent: "center",
     alignItems: "center",
     zIndex: 999,

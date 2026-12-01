@@ -1,9 +1,10 @@
 import { PasswordRequirements } from "@/components/auth/PasswordRequirements";
+import { TopGlow } from "@/components/soul";
 import { AppButton } from "@/components/ui/AppButton";
 import { AppInput } from "@/components/ui/AppInput";
 import { OtpInput } from "@/components/ui/OtpInput";
 import { EntryAnimations } from "@/constants/Animations";
-import { Colors } from "@/constants/theme";
+import { Palette } from "@/constants/theme";
 import { Typography } from "@/constants/Typography";
 import { useFadeTransition } from "@/hooks/useFadeTransition";
 import { useResendOtpCooldown } from "@/hooks/useResendOtpCooldown";
@@ -12,7 +13,6 @@ import { hp, moderateScale, normalize } from "@/utils/responsive";
 import { toast } from "@/utils/toast";
 import { validatePassword } from "@/utils/validation";
 import { Feather } from "@expo/vector-icons";
-import { LinearGradient } from "expo-linear-gradient";
 import { useLocalSearchParams } from "expo-router";
 import { useMemo, useState } from "react";
 import {
@@ -23,6 +23,7 @@ import {
   StyleSheet,
   Text,
   TouchableOpacity,
+  View,
 } from "react-native";
 import Animated from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -91,7 +92,8 @@ export default function ResetPasswordScreen() {
   };
 
   return (
-    <LinearGradient colors={[Colors.gradient.start, Colors.gradient.end]} style={styles.container}>
+    <View style={styles.container}>
+      <TopGlow />
       <Animated.View style={[{ flex: 1 }, animatedStyle]}>
         <SafeAreaView style={styles.safeArea}>
           <KeyboardAvoidingView
@@ -121,7 +123,11 @@ export default function ResetPasswordScreen() {
                   disabled={isResendDisabled}
                   style={styles.resendContainer}
                 >
-                  <Text style={styles.resendText}>{resendLabel}</Text>
+                  <Text
+                    style={[styles.resendText, isResendDisabled && { color: Palette.textSubtle }]}
+                  >
+                    {resendLabel}
+                  </Text>
                 </TouchableOpacity>
 
                 <AppInput
@@ -134,8 +140,12 @@ export default function ResetPasswordScreen() {
                   onBlur={() => setIsPasswordFocused(false)}
                   style={styles.inputMargin}
                   rightIcon={
-                    <TouchableOpacity onPress={() => setShowPassword(!showPassword)}>
-                      <Feather name={showPassword ? "eye" : "eye-off"} size={20} color="#555555" />
+                    <TouchableOpacity hitSlop={12} onPress={() => setShowPassword(!showPassword)}>
+                      <Feather
+                        name={showPassword ? "eye" : "eye-off"}
+                        size={normalize(20)}
+                        color={Palette.textMuted}
+                      />
                     </TouchableOpacity>
                   }
                 />
@@ -156,7 +166,7 @@ export default function ResetPasswordScreen() {
                   style={styles.primaryBtn}
                   onPress={handleReset}
                   disabled={isLoading}
-                  icon={isLoading ? <ActivityIndicator color="#FFF" /> : undefined}
+                  icon={isLoading ? <ActivityIndicator color={Palette.ink} /> : undefined}
                 />
 
                 <TouchableOpacity
@@ -172,12 +182,15 @@ export default function ResetPasswordScreen() {
           </KeyboardAvoidingView>
         </SafeAreaView>
       </Animated.View>
-    </LinearGradient>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1 },
+  container: {
+    flex: 1,
+    backgroundColor: Palette.black,
+  },
   scrollContainer: {
     flexGrow: 1,
     alignItems: "center",
@@ -193,24 +206,26 @@ const styles = StyleSheet.create({
     marginBottom: hp(5),
   },
   titleText: {
-    fontFamily: Typography.fonts.regular,
-    fontSize: normalize(Typography.sizes.title),
-    color: "#FFFFFF",
     marginBottom: hp(1),
+    fontFamily: Typography.fonts.regular,
+    fontSize: normalize(32),
+    lineHeight: normalize(38),
+    letterSpacing: -0.5,
+    color: Palette.text,
+    textAlign: "center",
   },
   subtitleText: {
-    fontFamily: Typography.fonts.medium,
-    fontSize: normalize(Typography.sizes.subtitle),
-    color: "#FFFFFF",
-    opacity: 0.6,
+    fontFamily: Typography.fonts.regular,
+    fontSize: normalize(16),
+    lineHeight: normalize(22),
+    color: Palette.textMuted,
     textAlign: "center",
   },
   emailLabel: {
-    fontFamily: Typography.fonts.regular,
-    fontSize: normalize(14),
-    color: "#FFFFFF",
-    opacity: 0.75,
     marginBottom: hp(2.5),
+    fontFamily: Typography.fonts.medium,
+    fontSize: normalize(15),
+    color: Palette.textSoft,
   },
   formContainer: {
     width: "100%",
@@ -221,10 +236,10 @@ const styles = StyleSheet.create({
     marginBottom: hp(0.8),
   },
   resendText: {
-    fontFamily: Typography.fonts.medium,
-    fontSize: normalize(12),
-    color: "#FFFFFF",
-    opacity: 0.7,
+    fontFamily: Typography.fonts.semibold,
+    fontSize: normalize(15),
+    color: Palette.accentFg,
+    paddingVertical: normalize(12),
   },
   inputMargin: {
     marginTop: hp(1.5),
@@ -236,9 +251,9 @@ const styles = StyleSheet.create({
     marginTop: hp(2),
   },
   backText: {
-    fontFamily: Typography.fonts.bold,
-    fontSize: normalize(14),
-    color: "#FFFFFF",
-    opacity: 0.9,
+    fontFamily: Typography.fonts.semibold,
+    fontSize: normalize(15),
+    color: Palette.accentFg,
+    paddingVertical: normalize(12),
   },
 });

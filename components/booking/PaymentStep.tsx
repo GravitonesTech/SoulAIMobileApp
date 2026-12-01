@@ -1,5 +1,5 @@
-import { Typography } from "@/constants/Typography";
-import { hp, moderateScale, normalize } from "@/utils/responsive";
+import { PillButton, SText } from "@/components/soul";
+import { FontFamily, Palette, Radius } from "@/constants/theme";
 import { Feather } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import React, { useEffect, useState } from "react";
@@ -128,7 +128,9 @@ export const PaymentStep: React.FC<PaymentStepProps> = ({
 
   return (
     <View style={styles.stepContent}>
-      <Text style={styles.sectionTitle}>PAYMENT METHOD</Text>
+      <SText variant="h2" style={styles.sectionTitle}>
+        Payment method
+      </SText>
 
       {/* Saved Payment Methods List Card */}
       <View style={styles.savedMethodsCard}>
@@ -142,6 +144,8 @@ export const PaymentStep: React.FC<PaymentStepProps> = ({
                 style={styles.methodRow}
                 onPress={() => handleSelectSavedMethod(item.id, methodType as "card" | "upi")}
                 activeOpacity={0.7}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: isSelected }}
               >
                 <View style={styles.methodRowLeft}>
                   <View style={[styles.radioCircle, isSelected && styles.radioCircleSelected]}>
@@ -170,28 +174,26 @@ export const PaymentStep: React.FC<PaymentStepProps> = ({
         style={styles.addMethodButton}
         onPress={() => router.push("/add-payment-method")}
         activeOpacity={0.7}
+        accessibilityRole="button"
       >
-        <Text style={styles.addMethodText}>+ Add New Card</Text>
+        <Feather name="plus" size={16} color={Palette.accentFg} />
+        <Text style={styles.addMethodText}>Add new card</Text>
       </TouchableOpacity>
 
       {/* Coupon Code Row */}
       <View style={styles.couponRow}>
         <View style={styles.couponLeft}>
-          <Feather
-            name="tag"
-            size={normalize(18)}
-            color="#666"
-            style={{ marginRight: moderateScale(10) }}
-          />
+          <Feather name="tag" size={18} color={Palette.textMuted} style={{ marginRight: 10 }} />
           <TextInput
             placeholder="Coupon Code"
             value={couponText}
             onChangeText={setCouponText}
             style={[
               styles.couponInput,
-              couponCode ? { color: "#28A745", fontWeight: "bold" } : null,
+              couponCode ? { color: Palette.accentFg, fontFamily: FontFamily.bold } : null,
             ]}
-            placeholderTextColor="#8A8A8E"
+            placeholderTextColor={Palette.textSubtle}
+            selectionColor={Palette.accent}
             autoCapitalize="characters"
             editable={!couponCode}
           />
@@ -203,28 +205,32 @@ export const PaymentStep: React.FC<PaymentStepProps> = ({
               onApplyCoupon("");
             }}
             activeOpacity={0.7}
+            accessibilityRole="button"
+            accessibilityLabel="Remove coupon"
+            style={styles.couponAction}
           >
-            <Feather name="x" size={normalize(20)} color="#FF3B30" style={{ padding: 4 }} />
+            <Feather name="x" size={20} color={Palette.danger} />
           </TouchableOpacity>
         ) : (
-          <TouchableOpacity onPress={handleApplyCoupon} activeOpacity={0.7}>
-            <Feather
-              name="arrow-right"
-              size={normalize(20)}
-              color="#3C61DD"
-              style={{ padding: 4 }}
-            />
+          <TouchableOpacity
+            onPress={handleApplyCoupon}
+            activeOpacity={0.7}
+            accessibilityRole="button"
+            accessibilityLabel="Apply coupon"
+            style={[styles.couponAction, styles.couponApply]}
+          >
+            <Feather name="arrow-right" size={20} color={Palette.ink} />
           </TouchableOpacity>
         )}
       </View>
 
-      {/* Payment Summary Container with Light Blue Background */}
+      {/* Payment Summary (light receipt card) */}
       <View style={styles.paymentSummaryContainer}>
-        <Text style={styles.summaryTitle}>PAYMENT SUMMARY</Text>
+        <Text style={styles.summaryTitle}>Payment summary</Text>
 
         <View style={styles.summaryBox}>
           {isLoadingPricing ? (
-            <ActivityIndicator size="small" color="#3C61DD" style={{ padding: 20 }} />
+            <ActivityIndicator size="small" color={Palette.ink} style={{ padding: 20 }} />
           ) : (
             <>
               <View style={styles.priceRow}>
@@ -259,30 +265,24 @@ export const PaymentStep: React.FC<PaymentStepProps> = ({
             </>
           )}
         </View>
-
-        {/* Cancellation Warning Box */}
-        <View style={styles.warningBox}>
-          <Feather name="info" size={normalize(18)} color="#3C61DD" style={styles.warningIcon} />
-          <Text style={styles.warningText}>
-            Cancellations must be made at least 48 hours in advance to avoid a fee
-          </Text>
-        </View>
-
-        {/* Confirm Session Button */}
-        <TouchableOpacity
-          style={[
-            styles.actionButton,
-            (isSubmitting || isLoadingPricing) && styles.actionButtonDisabled,
-          ]}
-          onPress={onConfirm}
-          disabled={isSubmitting || isLoadingPricing}
-          activeOpacity={0.85}
-        >
-          <Text style={styles.actionButtonText}>
-            {isSubmitting ? "Processing..." : "Confirm Session"}
-          </Text>
-        </TouchableOpacity>
       </View>
+
+      {/* Cancellation Warning Box */}
+      <View style={styles.warningBox}>
+        <Feather name="info" size={18} color={Palette.accentFg} style={styles.warningIcon} />
+        <Text style={styles.warningText}>
+          Cancellations must be made at least 48 hours in advance to avoid a fee
+        </Text>
+      </View>
+
+      {/* Confirm Session Button */}
+      <PillButton
+        title={isSubmitting ? "Processing..." : "Confirm session"}
+        size="lg"
+        fullWidth
+        onPress={onConfirm}
+        disabled={isSubmitting || isLoadingPricing}
+      />
     </View>
   );
 };
@@ -292,97 +292,93 @@ const styles = StyleSheet.create({
     width: "100%",
   },
   sectionTitle: {
-    fontFamily: Typography.fonts.bold,
-    fontSize: normalize(12),
-    color: "#666",
-    marginBottom: hp(1.5),
-    letterSpacing: 0.5,
+    marginBottom: 12,
   },
   savedMethodsCard: {
-    backgroundColor: "#FFF",
-    borderRadius: normalize(16),
-    padding: moderateScale(16),
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 8,
-    elevation: 1,
+    backgroundColor: Palette.surface,
+    borderRadius: Radius.lg,
+    borderWidth: 1,
+    borderColor: Palette.border,
+    paddingHorizontal: 16,
+    paddingVertical: 4,
   },
   divider: {
     height: 1,
-    backgroundColor: "#E5E5EA",
-    marginVertical: hp(1.5),
+    backgroundColor: Palette.border,
   },
   methodRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+    minHeight: 60,
   },
   methodRowLeft: {
     flexDirection: "row",
     alignItems: "center",
   },
   methodInfo: {
-    marginLeft: moderateScale(12),
+    marginLeft: 12,
   },
   methodType: {
-    fontFamily: Typography.fonts.bold,
-    fontSize: normalize(15),
-    color: "#333",
+    fontFamily: FontFamily.semibold,
+    fontSize: 16,
+    color: Palette.text,
   },
   methodDetails: {
-    fontFamily: Typography.fonts.medium,
-    fontSize: normalize(13),
-    color: "#8E8E93",
-    marginTop: hp(0.2),
+    fontFamily: FontFamily.regular,
+    fontSize: 13,
+    color: Palette.textMuted,
+    marginTop: 2,
   },
   methodTime: {
-    fontFamily: Typography.fonts.regular,
-    fontSize: normalize(13),
-    color: "#8E8E93",
+    fontFamily: FontFamily.medium,
+    fontSize: 13,
+    color: Palette.textSubtle,
   },
   radioCircle: {
-    width: normalize(20),
-    height: normalize(20),
-    borderRadius: normalize(10),
+    width: 22,
+    height: 22,
+    borderRadius: 11,
     borderWidth: 2,
-    borderColor: "#D1D1D6",
+    borderColor: Palette.borderStrong,
     justifyContent: "center",
     alignItems: "center",
   },
   radioCircleSelected: {
-    borderColor: "#3C61DD",
+    borderColor: Palette.accent,
   },
   radioDot: {
-    width: normalize(10),
-    height: normalize(10),
-    borderRadius: normalize(5),
-    backgroundColor: "#3C61DD",
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: Palette.accent,
   },
   addMethodButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
     alignSelf: "flex-end",
-    marginTop: hp(1.5),
-    marginBottom: hp(2.5),
+    minHeight: 44,
+    marginTop: 4,
+    marginBottom: 12,
   },
   addMethodText: {
-    fontFamily: Typography.fonts.bold,
-    fontSize: normalize(13),
-    color: "#3C61DD",
+    fontFamily: FontFamily.semibold,
+    fontSize: 14,
+    color: Palette.accentFg,
   },
   couponRow: {
-    backgroundColor: "#FFF",
-    borderRadius: normalize(16),
-    paddingHorizontal: moderateScale(16),
-    paddingVertical: moderateScale(10),
+    backgroundColor: Palette.surface,
+    borderRadius: Radius.pill,
+    borderWidth: 1,
+    borderColor: Palette.borderStrong,
+    paddingLeft: 18,
+    paddingRight: 6,
+    height: 56,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginBottom: hp(3),
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 8,
-    elevation: 1,
+    marginBottom: 24,
   },
   couponLeft: {
     flexDirection: "row",
@@ -391,24 +387,32 @@ const styles = StyleSheet.create({
   },
   couponInput: {
     flex: 1,
-    fontFamily: Typography.fonts.medium,
-    fontSize: normalize(15),
-    color: "#333",
+    fontFamily: FontFamily.medium,
+    fontSize: 16,
+    color: Palette.text,
     padding: 0,
   },
+  couponAction: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  couponApply: {
+    backgroundColor: Palette.accent,
+  },
   paymentSummaryContainer: {
-    backgroundColor: "rgba(60, 97, 221, 0.04)",
-    borderRadius: normalize(20),
-    padding: moderateScale(16),
+    backgroundColor: Palette.mist,
+    borderRadius: Radius.lg,
+    padding: 18,
     width: "100%",
-    marginBottom: hp(4),
   },
   summaryTitle: {
-    fontFamily: Typography.fonts.bold,
-    fontSize: normalize(12),
-    color: "#666",
-    marginBottom: hp(2),
-    letterSpacing: 0.5,
+    fontFamily: FontFamily.semibold,
+    fontSize: 17,
+    color: Palette.ink,
+    marginBottom: 14,
   },
   summaryBox: {
     width: "100%",
@@ -416,42 +420,42 @@ const styles = StyleSheet.create({
   priceRow: {
     flexDirection: "row",
     justifyContent: "space-between",
-    marginBottom: hp(1.2),
+    marginBottom: 10,
   },
   priceLabel: {
-    fontFamily: Typography.fonts.regular,
-    fontSize: normalize(14),
-    color: "#666",
+    fontFamily: FontFamily.regular,
+    fontSize: 15,
+    color: Palette.inkMuted,
   },
   priceValue: {
-    fontFamily: Typography.fonts.medium,
-    fontSize: normalize(14),
-    color: "#333",
+    fontFamily: FontFamily.medium,
+    fontSize: 15,
+    color: Palette.ink,
   },
   discountRow: {
-    backgroundColor: "rgba(60, 97, 221, 0.12)",
-    borderRadius: normalize(8),
-    paddingHorizontal: moderateScale(12),
-    paddingVertical: moderateScale(8),
+    backgroundColor: Palette.accent,
+    borderRadius: Radius.pill,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    marginVertical: hp(1),
+    marginVertical: 6,
   },
   discountLabel: {
-    fontFamily: Typography.fonts.bold,
-    fontSize: normalize(14),
-    color: "#3C61DD",
+    fontFamily: FontFamily.semibold,
+    fontSize: 14,
+    color: Palette.accentInk,
   },
   discountValue: {
-    fontFamily: Typography.fonts.bold,
-    fontSize: normalize(14),
-    color: "#3C61DD",
+    fontFamily: FontFamily.bold,
+    fontSize: 14,
+    color: Palette.accentInk,
   },
   dividerTotal: {
     height: 1,
-    backgroundColor: "#E5E5EA",
-    marginVertical: hp(1),
+    backgroundColor: "#E4E4EA",
+    marginVertical: 10,
   },
   priceRowTotal: {
     flexDirection: "row",
@@ -459,83 +463,55 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   totalLabel: {
-    fontFamily: Typography.fonts.bold,
-    fontSize: normalize(16),
-    color: "#000",
+    fontFamily: FontFamily.semibold,
+    fontSize: 17,
+    color: Palette.ink,
   },
   totalValue: {
-    fontFamily: Typography.fonts.bold,
-    fontSize: normalize(18),
-    color: "#3C61DD",
+    fontFamily: FontFamily.bold,
+    fontSize: 20,
+    color: Palette.ink,
   },
   warningBox: {
-    borderStyle: "dashed",
-    borderWidth: 1.5,
-    borderColor: "#3C61DD",
-    backgroundColor: "rgba(60, 97, 221, 0.02)",
-    borderRadius: normalize(12),
-    padding: moderateScale(12),
+    backgroundColor: Palette.surface,
+    borderWidth: 1,
+    borderColor: Palette.border,
+    borderRadius: Radius.md,
+    padding: 14,
     flexDirection: "row",
     alignItems: "center",
-    marginTop: hp(2.5),
-    marginBottom: hp(2),
+    marginTop: 16,
+    marginBottom: 20,
   },
   warningIcon: {
-    marginRight: moderateScale(10),
+    marginRight: 10,
   },
   warningText: {
     flex: 1,
-    fontFamily: Typography.fonts.medium,
-    fontSize: normalize(12),
-    color: "#3C61DD",
-    lineHeight: normalize(16),
-  },
-  actionButton: {
-    backgroundColor: "#3C61DD",
-    borderRadius: normalize(30),
-    height: normalize(48),
-    justifyContent: "center",
-    alignItems: "center",
-    alignSelf: "flex-end",
-    paddingHorizontal: moderateScale(28),
-    shadowColor: "#3C61DD",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.25,
-    shadowRadius: 6,
-    elevation: 4,
-    marginTop: hp(1),
-  },
-  actionButtonDisabled: {
-    opacity: 0.7,
-  },
-  actionButtonText: {
-    fontFamily: Typography.fonts.bold,
-    fontSize: normalize(15),
-    color: "#FFF",
+    fontFamily: FontFamily.regular,
+    fontSize: 13,
+    color: Palette.textMuted,
+    lineHeight: 18,
   },
   upiInputContainer: {
-    backgroundColor: "#FFF",
-    borderRadius: normalize(16),
-    paddingHorizontal: moderateScale(16),
-    paddingVertical: moderateScale(12),
-    marginTop: hp(1.5),
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 8,
-    elevation: 1,
+    backgroundColor: Palette.surface,
+    borderRadius: Radius.lg,
+    borderWidth: 1,
+    borderColor: Palette.border,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    marginTop: 12,
   },
   upiInputLabel: {
-    fontFamily: Typography.fonts.bold,
-    fontSize: normalize(12),
-    color: "#666",
-    marginBottom: hp(0.8),
-    letterSpacing: 0.5,
+    fontFamily: FontFamily.medium,
+    fontSize: 13,
+    color: Palette.textMuted,
+    marginBottom: 6,
   },
   upiTextInput: {
-    fontFamily: Typography.fonts.medium,
-    fontSize: normalize(15),
-    color: "#333",
+    fontFamily: FontFamily.medium,
+    fontSize: 16,
+    color: Palette.text,
     padding: 0,
   },
 });

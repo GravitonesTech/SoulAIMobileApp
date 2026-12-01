@@ -1,10 +1,10 @@
-import React from "react";
-import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
-import { Typography } from "@/constants/Typography";
-import { hp, normalize } from "@/utils/responsive";
-import { Therapist } from "@/types/therapist";
-import { TherapistListItem } from "./TherapistListItem";
+import { SectionHeader } from "@/components/soul";
+import { EmptyState, SkeletonList } from "@/components/illustrations";
 import { ErrorView } from "@/components/ui/ErrorView";
+import { Therapist } from "@/types/therapist";
+import React from "react";
+import { StyleSheet, View } from "react-native";
+import { TherapistListItem } from "./TherapistListItem";
 
 interface TopTherapistsListProps {
   therapists: Therapist[];
@@ -23,17 +23,21 @@ export const TopTherapistsList = ({
 }: TopTherapistsListProps) => {
   return (
     <View style={styles.section}>
-      <Text style={styles.sectionLabel}>TOP THERAPISTS</Text>
+      <SectionHeader title="Recommended for you" />
       {isLoading ? (
-        <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color="#3C61DD" />
-        </View>
+        <SkeletonList count={3} />
       ) : error ? (
         <ErrorView message={error} onRetry={onRetry} />
       ) : therapists.length === 0 ? (
-        <View style={styles.emptyContainer}>
-          <Text style={styles.emptyText}>No therapists found</Text>
-        </View>
+        <EmptyState
+          illustration="therapist"
+          title="Therapists are on their way"
+          message="We're onboarding licensed therapists right now. Pull down to refresh, or check back soon."
+          actionLabel="Refresh"
+          actionIcon="refresh-cw"
+          onAction={onRetry}
+          compact
+        />
       ) : (
         therapists.map((therapist) => (
           <TherapistListItem
@@ -49,29 +53,16 @@ export const TopTherapistsList = ({
 
 const styles = StyleSheet.create({
   section: {
-    marginBottom: hp(3),
-  },
-  sectionLabel: {
-    fontFamily: Typography.fonts.medium,
-    fontSize: normalize(12),
-    color: "#666",
-    marginBottom: hp(1.5),
-    letterSpacing: 0.5,
+    gap: 12,
   },
   loadingContainer: {
-    paddingVertical: hp(4),
+    paddingVertical: 32,
     justifyContent: "center",
     alignItems: "center",
   },
   emptyContainer: {
-    paddingVertical: hp(4),
+    paddingVertical: 32,
     justifyContent: "center",
     alignItems: "center",
-  },
-  emptyText: {
-    fontFamily: Typography.fonts.regular,
-    fontSize: normalize(14),
-    color: "#666",
-    textAlign: "center",
   },
 });

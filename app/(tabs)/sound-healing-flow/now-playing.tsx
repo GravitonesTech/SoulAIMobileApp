@@ -1,8 +1,10 @@
+import { SoundCover } from "@/components/soul/SoundCover";
 import { AppHeader } from "@/components/ui/AppHeader";
 import { ENDPOINTS } from "@/constants/endpoints";
-import { Typography } from "@/constants/Typography";
+import { GlowOrb } from "@/components/soul";
+import { Gradients, Palette, Radius, Space, TextStyles, fgA } from "@/constants/theme";
 import { apiClient } from "@/utils/api";
-import { moderateScale, normalize, wp } from "@/utils/responsive";
+import { moderateScale, wp } from "@/utils/responsive";
 import { Feather, MaterialCommunityIcons } from "@expo/vector-icons";
 import Slider from "@react-native-community/slider";
 import { useIsFocused } from "@react-navigation/native";
@@ -14,7 +16,6 @@ import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   BackHandler,
-  Image,
   ScrollView,
   StyleSheet,
   Text,
@@ -137,10 +138,7 @@ export default function NowPlayingScreen() {
     subName && displayArtistName
       ? `${subName} by ${displayArtistName}`
       : subName || (displayArtistName ? `by ${displayArtistName}` : "Soul AI");
-  const displayImage = image
-    ? String(image)
-    : currentTrack?.image ||
-      "https://images.unsplash.com/photo-1444703686981-a3abbc4d4fe3?auto=format&fit=crop&w=800&q=80";
+  const displayImage = image ? String(image) : currentTrack?.image || null;
 
   const player = useAudioPlayer(url ? String(url) : null);
   const status = useAudioPlayerStatus(player);
@@ -273,20 +271,22 @@ export default function NowPlayingScreen() {
   const hasNext = sounds.length > 0 && currentIndex !== -1 && currentIndex < sounds.length - 1;
 
   return (
-    <LinearGradient
-      colors={["#3BC0EB", "#5858E8"]}
-      start={{ x: 0.1, y: 0.1 }}
-      end={{ x: 1, y: 1 }}
-      style={styles.container}
-    >
+    <View style={styles.container}>
+      <LinearGradient
+        colors={Gradients.accentHero}
+        start={{ x: 0.5, y: 0 }}
+        end={{ x: 0.5, y: 0.7 }}
+        style={StyleSheet.absoluteFill}
+        pointerEvents="none"
+      />
       <SafeAreaView style={styles.safeArea} edges={["top", "left", "right", "bottom"]}>
         <View style={styles.flex1}>
           {/* Header */}
           <AppHeader
             title="Now Playing"
             leftIcon="arrow-left"
-            titleColor="#FFF"
-            iconColor="#FFF"
+            titleColor={Palette.text}
+            iconColor={Palette.text}
             onLeftPress={() => {
               if (from === "chat") {
                 router.replace({
@@ -309,20 +309,27 @@ export default function NowPlayingScreen() {
             contentContainerStyle={styles.scrollContent}
             showsVerticalScrollIndicator={false}
           >
-            {/* Artwork */}
+            {/* Artwork lit by a soft lime glow */}
             <View style={styles.artworkContainer}>
-              <Image
-                source={{
-                  uri: displayImage,
-                }}
+              <GlowOrb size={ORB_SIZE} pulse style={styles.orb} />
+              <SoundCover
+                id={String(currentTrack?.id ?? displayTitle)}
+                title={displayTitle}
+                subcategory={subName}
+                image={displayImage}
+                size={wp(52)}
                 style={styles.artwork}
               />
             </View>
 
             {/* Title and Subtitle */}
             <View style={styles.infoContainer}>
-              <Text style={styles.title}>{displayTitle}</Text>
-              <Text style={styles.subtitle}>{displaySubtitle}</Text>
+              <Text style={styles.title} numberOfLines={2}>
+                {displayTitle}
+              </Text>
+              <Text style={styles.subtitle} numberOfLines={1}>
+                {displaySubtitle}
+              </Text>
             </View>
 
             {/* Slider */}
@@ -363,126 +370,119 @@ export default function NowPlayingScreen() {
 
             {/* Controls */}
             <View style={styles.controlsContainer}>
-              <TouchableOpacity>
-                <MaterialCommunityIcons name="dolby" size={normalize(24)} color="#E0E0E0" />
+              <TouchableOpacity style={styles.sideButton} accessibilityLabel="Audio effects">
+                <MaterialCommunityIcons name="dolby" size={20} color={Palette.textSoft} />
               </TouchableOpacity>
               <TouchableOpacity
                 onPress={handlePrev}
                 disabled={!hasPrev}
-                style={{ opacity: hasPrev ? 1 : 0.4 }}
+                style={[styles.skipButton, { opacity: hasPrev ? 1 : 0.35 }]}
+                accessibilityRole="button"
+                accessibilityLabel="Previous track"
               >
-                <Feather name="skip-back" size={normalize(28)} color="#FFF" />
+                <Feather name="skip-back" size={26} color={Palette.text} />
               </TouchableOpacity>
               <TouchableOpacity
                 style={styles.playButton}
-                activeOpacity={0.8}
+                activeOpacity={0.85}
                 onPress={handlePlayPause}
+                accessibilityRole="button"
+                accessibilityLabel={player.playing ? "Pause" : "Play"}
               >
                 <Feather
                   name={player.playing ? "pause" : "play"}
-                  size={normalize(32)}
-                  color="#5C6BC0"
-                  style={!player.playing ? { marginLeft: normalize(4) } : {}}
+                  size={30}
+                  color={Palette.ink}
+                  style={!player.playing ? { marginLeft: 4 } : {}}
                 />
               </TouchableOpacity>
               <TouchableOpacity
                 onPress={handleNext}
                 disabled={!hasNext}
-                style={{ opacity: hasNext ? 1 : 0.4 }}
+                style={[styles.skipButton, { opacity: hasNext ? 1 : 0.35 }]}
+                accessibilityRole="button"
+                accessibilityLabel="Next track"
               >
-                <Feather name="skip-forward" size={normalize(28)} color="#FFF" />
+                <Feather name="skip-forward" size={26} color={Palette.text} />
               </TouchableOpacity>
-              <TouchableOpacity onPress={handleDownload} disabled={isDownloading}>
+              <TouchableOpacity
+                onPress={handleDownload}
+                disabled={isDownloading}
+                style={styles.sideButton}
+                accessibilityRole="button"
+                accessibilityLabel="Download"
+              >
                 {isDownloading ? (
-                  <ActivityIndicator size="small" color="#E0E0E0" />
+                  <ActivityIndicator size="small" color={Palette.accentFg} />
                 ) : (
-                  <Feather name="download" size={normalize(20)} color="#E0E0E0" />
+                  <Feather name="download" size={19} color={Palette.textSoft} />
                 )}
               </TouchableOpacity>
             </View>
           </ScrollView>
         </View>
       </SafeAreaView>
-    </LinearGradient>
+    </View>
   );
 }
+
+const ORB_SIZE = wp(92);
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    backgroundColor: Palette.black,
   },
   flex1: {
     flex: 1,
   },
   scrollContent: {
     flexGrow: 1,
-    paddingHorizontal: moderateScale(24),
+    paddingHorizontal: Space.xxl,
     paddingBottom: moderateScale(30),
     justifyContent: "space-between",
   },
   safeArea: {
     flex: 1,
   },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginTop: moderateScale(10),
-  },
-  iconButton: {
-    padding: moderateScale(5),
-  },
-  headerTitle: {
-    fontFamily: Typography.fonts.medium,
-    fontSize: normalize(18),
-    color: "#FFF",
-  },
-  avatarPlaceholder: {
-    width: moderateScale(36),
-    height: moderateScale(36),
-    borderRadius: normalize(18),
-    backgroundColor: "#E0E0E0",
-    overflow: "hidden",
-  },
-  avatar: {
-    width: "100%",
-    height: "100%",
-  },
   artworkContainer: {
     alignItems: "center",
-    marginTop: moderateScale(20),
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.3,
-    shadowRadius: 20,
-    elevation: 10,
+    justifyContent: "center",
+    height: ORB_SIZE * 0.9,
+    marginTop: Space.sm,
+  },
+  orb: {
+    position: "absolute",
   },
   artwork: {
-    width: wp(75),
-    height: wp(75),
-    borderRadius: normalize(12),
+    width: wp(52),
+    height: wp(52),
+    borderRadius: Radius.lg,
+    borderWidth: 1,
+    borderColor: fgA(0.18),
+    backgroundColor: Palette.surface,
   },
   infoContainer: {
     alignItems: "center",
-    marginTop: moderateScale(24),
+    marginTop: Space.lg,
+    gap: 6,
   },
   title: {
-    fontFamily: Typography.fonts.medium,
-    fontSize: normalize(24),
-    color: "#FFF",
-    marginBottom: moderateScale(8),
+    ...TextStyles.title,
+    color: Palette.text,
+    textAlign: "center",
   },
   subtitle: {
-    fontFamily: Typography.fonts.regular,
-    fontSize: normalize(14),
-    color: "rgba(255, 255, 255, 0.7)",
+    ...TextStyles.bodySmall,
+    color: Palette.textMuted,
+    textAlign: "center",
   },
   sliderContainer: {
-    marginTop: moderateScale(24),
+    marginTop: Space.xxl,
   },
   sliderTrack: {
     height: 4,
-    backgroundColor: "rgba(255, 255, 255, 0.3)",
+    backgroundColor: fgA(0.12),
     borderRadius: 2,
     flexDirection: "row",
     alignItems: "center",
@@ -490,50 +490,58 @@ const styles = StyleSheet.create({
   sliderFill: {
     width: "15%",
     height: "100%",
-    backgroundColor: "#FFF",
+    backgroundColor: Palette.accent,
     borderRadius: 2,
   },
   sliderThumb: {
-    width: normalize(12),
-    height: normalize(12),
-    borderRadius: normalize(6),
-    backgroundColor: "#FFF",
-    marginLeft: -normalize(6),
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.2,
-    shadowRadius: 4,
-    elevation: 3,
+    width: 12,
+    height: 12,
+    borderRadius: 6,
+    backgroundColor: Palette.accent,
+    marginLeft: -6,
   },
   timeContainer: {
     flexDirection: "row",
     justifyContent: "space-between",
-    marginTop: moderateScale(10),
+    marginTop: Space.sm,
   },
   timeText: {
-    fontFamily: Typography.fonts.regular,
-    fontSize: normalize(12),
-    color: "rgba(255, 255, 255, 0.6)",
+    ...TextStyles.micro,
+    color: Palette.textMuted,
   },
   controlsContainer: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginTop: moderateScale(24),
-    paddingHorizontal: moderateScale(10),
-    paddingBottom: moderateScale(10),
+    marginTop: Space.xxl,
+    paddingBottom: Space.md,
   },
-  playButton: {
-    width: moderateScale(70),
-    height: moderateScale(70),
-    borderRadius: moderateScale(35),
-    backgroundColor: "#FFF",
+  sideButton: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    borderWidth: 1,
+    borderColor: Palette.borderStrong,
     alignItems: "center",
     justifyContent: "center",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.2,
-    shadowRadius: 8,
-    elevation: 5,
+  },
+  skipButton: {
+    width: 48,
+    height: 48,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  playButton: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    backgroundColor: Palette.mist,
+    alignItems: "center",
+    justifyContent: "center",
+    shadowColor: Palette.accent,
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.3,
+    shadowRadius: 18,
+    elevation: 6,
   },
 });

@@ -1,3 +1,4 @@
+import { fgA } from "@/constants/theme";
 import { UserInitialsAvatar } from "./UserInitialsAvatar";
 import { useAppSelector } from "@/store/hooks";
 import { normalize } from "@/utils/responsive";
@@ -27,7 +28,9 @@ export const UserAvatar = ({ size = 36, style }: UserAvatarProps) => {
 
 const styles = StyleSheet.create({
   avatarContainer: {
-    backgroundColor: "#E0E0E0",
+    backgroundColor: "#1A1A1A",
+    borderWidth: 1,
+    borderColor: fgA(0.12),
     overflow: "hidden",
   },
   avatar: {

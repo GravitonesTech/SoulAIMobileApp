@@ -1,34 +1,24 @@
+import { SText } from "@/components/soul";
+import { FontFamily, Palette, Radius } from "@/constants/theme";
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { Typography } from "@/constants/Typography";
-import { hp, moderateScale, normalize } from "@/utils/responsive";
 
 interface SpecialtiesListProps {
   specializations: string[];
 }
 
 export const SpecialtiesList = ({ specializations }: SpecialtiesListProps) => {
+  const items =
+    specializations && specializations.length > 0 ? specializations : ["General therapy"];
   return (
     <View style={styles.section}>
-      <Text style={styles.sectionLabel}>SPECIALTIES</Text>
-      <View style={styles.specialtiesCard}>
-        {specializations && specializations.length > 0 ? (
-          specializations.map((spec, index) => (
-            <View
-              key={index}
-              style={[
-                styles.specialtyItem,
-                index === specializations.length - 1 && styles.noBorder,
-              ]}
-            >
-              <Text style={styles.specialtyText}>{spec}</Text>
-            </View>
-          ))
-        ) : (
-          <View style={[styles.specialtyItem, styles.noBorder]}>
-            <Text style={styles.specialtyText}>General therapy</Text>
+      <SText variant="h2">Helps with</SText>
+      <View style={styles.tags}>
+        {items.map((spec, index) => (
+          <View key={index} style={styles.tag}>
+            <Text style={styles.tagText}>{spec}</Text>
           </View>
-        )}
+        ))}
       </View>
     </View>
   );
@@ -36,36 +26,26 @@ export const SpecialtiesList = ({ specializations }: SpecialtiesListProps) => {
 
 const styles = StyleSheet.create({
   section: {
-    marginBottom: hp(3.5),
+    marginBottom: 28,
+    gap: 12,
   },
-  sectionLabel: {
-    fontFamily: Typography.fonts.bold,
-    fontSize: normalize(12),
-    color: "#666",
-    marginBottom: hp(1.5),
-    letterSpacing: 0.5,
+  tags: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
   },
-  specialtiesCard: {
-    backgroundColor: "#FFF",
-    borderRadius: normalize(16),
-    paddingHorizontal: moderateScale(16),
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 8,
-    elevation: 1,
+  tag: {
+    minHeight: 36,
+    justifyContent: "center",
+    paddingHorizontal: 14,
+    borderRadius: Radius.pill,
+    backgroundColor: Palette.surface,
+    borderWidth: 1,
+    borderColor: Palette.borderStrong,
   },
-  specialtyItem: {
-    paddingVertical: moderateScale(15),
-    borderBottomWidth: 1,
-    borderBottomColor: "rgba(0,0,0,0.05)",
-  },
-  noBorder: {
-    borderBottomWidth: 0,
-  },
-  specialtyText: {
-    fontFamily: Typography.fonts.medium,
-    fontSize: normalize(14),
-    color: "#333",
+  tagText: {
+    fontFamily: FontFamily.semibold,
+    fontSize: 14,
+    color: Palette.textSoft,
   },
 });

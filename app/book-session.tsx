@@ -5,13 +5,11 @@ import { PersonalInfoStep } from "@/components/booking/PersonalInfoStep";
 import { TherapistSummaryCard } from "@/components/booking/TherapistSummaryCard";
 import { AppHeader } from "@/components/ui/AppHeader";
 import { ENDPOINTS } from "@/constants/endpoints";
-import { Typography } from "@/constants/Typography";
+import { Palette, TextStyles } from "@/constants/theme";
 import { useAppSelector } from "@/store/hooks";
 import { Therapist } from "@/types/therapist";
 import { apiClient } from "@/utils/api";
-import { hp, moderateScale, normalize } from "@/utils/responsive";
 import { toast } from "@/utils/toast";
-import { LinearGradient } from "expo-linear-gradient";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -370,7 +368,7 @@ export default function BookSessionScreen() {
               }
             : {}),
         },
-        theme: { color: "#3C61DD" },
+        theme: { color: "#243100" },
       };
 
       console.log("=================== RAZORPAY CHECKOUT OPTIONS ===================");
@@ -445,22 +443,17 @@ export default function BookSessionScreen() {
 
   if (!therapist) {
     return (
-      <View style={styles.loadingScreen}>
+      <SafeAreaView style={styles.loadingScreen} edges={["top"]}>
         <AppHeader leftIcon="arrow-left" title="Book Session" />
-        <LinearGradient colors={["#FFFFFF", "#E2F4FF"]} style={styles.loadingContent}>
+        <View style={styles.loadingContent}>
           <Text style={styles.errorText}>Therapist details could not be loaded.</Text>
-        </LinearGradient>
-      </View>
+        </View>
+      </SafeAreaView>
     );
   }
 
   return (
-    <LinearGradient
-      colors={["#FFFFFF", "#E2F4FF"]}
-      start={{ x: 0.1, y: 0.1 }}
-      end={{ x: 1, y: 1 }}
-      style={styles.container}
-    >
+    <View style={styles.container}>
       <SafeAreaView style={styles.safeArea} edges={["top"]}>
         <AppHeader
           leftIcon="arrow-left"
@@ -534,38 +527,40 @@ export default function BookSessionScreen() {
       </SafeAreaView>
 
       <PaymentVerificationOverlay visible={isVerifying} therapistName={therapist.full_name} />
-    </LinearGradient>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    backgroundColor: Palette.black,
   },
   safeArea: {
     flex: 1,
   },
   loadingScreen: {
     flex: 1,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: Palette.black,
   },
   loadingContent: {
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
-    paddingHorizontal: moderateScale(20),
+    paddingHorizontal: 20,
   },
   errorText: {
-    fontFamily: Typography.fonts.medium,
-    fontSize: normalize(16),
-    color: "#E53935",
+    ...TextStyles.body,
+    color: Palette.danger,
     textAlign: "center",
   },
   keyboardView: {
     flex: 1,
   },
   scrollContent: {
-    paddingHorizontal: moderateScale(20),
-    paddingBottom: hp(8),
+    paddingHorizontal: 20,
+    paddingTop: 8,
+    paddingBottom: 48,
+    gap: 20,
   },
 });

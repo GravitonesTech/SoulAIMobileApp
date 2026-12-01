@@ -1,3 +1,4 @@
+import { Palette } from "@/constants/theme";
 import { Typography } from "@/constants/Typography";
 import { normalize } from "@/utils/responsive";
 import { AntDesign } from "@expo/vector-icons";
@@ -23,7 +24,7 @@ export const AuthLoadingModal = ({
   const getIcon = () => {
     switch (provider) {
       case "apple":
-        return <AntDesign name="apple" size={normalize(32)} color="#000000" />;
+        return <AntDesign name="apple" size={normalize(32)} color={Palette.ink} />;
       case "google":
       default:
         return <GoogleIcon size={normalize(32)} />;
@@ -45,7 +46,7 @@ export const AuthLoadingModal = ({
           <Text style={styles.modalSubtitle}>{subtitle ?? defaultSubtitle}</Text>
 
           <View style={styles.spinnerContainer}>
-            <ActivityIndicator size="large" color="#5858E8" />
+            <ActivityIndicator size="large" color={Palette.accentFg} />
             <Text style={styles.loadingText}>{statusText ?? defaultStatus}</Text>
           </View>
         </View>
@@ -57,14 +58,16 @@ export const AuthLoadingModal = ({
 const styles = StyleSheet.create({
   modalOverlay: {
     flex: 1,
-    backgroundColor: "rgba(10, 15, 30, 0.7)",
+    backgroundColor: "rgba(0,0,0,0.7)",
     justifyContent: "center",
     alignItems: "center",
   },
   modalContent: {
     width: "85%",
-    backgroundColor: "#FFFFFF",
-    borderRadius: normalize(24),
+    backgroundColor: Palette.surface,
+    borderWidth: 1,
+    borderColor: Palette.borderStrong,
+    borderRadius: normalize(28),
     padding: normalize(28),
     alignItems: "center",
     shadowColor: "#000",
@@ -77,24 +80,22 @@ const styles = StyleSheet.create({
     width: normalize(64),
     height: normalize(64),
     borderRadius: normalize(32),
-    backgroundColor: "#F8F9FA",
+    backgroundColor: Palette.mist,
     justifyContent: "center",
     alignItems: "center",
     marginBottom: normalize(20),
-    borderWidth: 1,
-    borderColor: "#EAECEF",
   },
   modalTitle: {
-    fontFamily: Typography.fonts.bold,
+    fontFamily: Typography.fonts.semibold,
     fontSize: normalize(20),
-    color: "#1E293B",
+    color: Palette.text,
     marginBottom: normalize(8),
     textAlign: "center",
   },
   modalSubtitle: {
     fontFamily: Typography.fonts.regular,
     fontSize: normalize(14),
-    color: "#64748B",
+    color: Palette.textMuted,
     textAlign: "center",
     lineHeight: normalize(20),
     marginBottom: normalize(24),
@@ -102,7 +103,7 @@ const styles = StyleSheet.create({
   spinnerContainer: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#F1F5F9",
+    backgroundColor: Palette.surfaceRaised,
     paddingVertical: normalize(12),
     paddingHorizontal: normalize(20),
     borderRadius: normalize(50),
@@ -111,6 +112,6 @@ const styles = StyleSheet.create({
   loadingText: {
     fontFamily: Typography.fonts.medium,
     fontSize: normalize(14),
-    color: "#475569",
+    color: Palette.textSoft,
   },
 });

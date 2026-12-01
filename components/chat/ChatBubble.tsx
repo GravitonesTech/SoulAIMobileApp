@@ -1,7 +1,6 @@
-import { Typography } from "@/constants/Typography";
-import { normalize } from "@/utils/responsive";
+import { LogoMark } from "@/components/soul";
+import { FontFamily, Palette, Radius } from "@/constants/theme";
 import { Feather } from "@expo/vector-icons";
-import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
 import React, { useEffect, useState } from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
@@ -72,7 +71,7 @@ export const ChatBubble = ({
     return parts.map((part, index) => {
       if (index % 2 === 1) {
         return (
-          <Text key={index} style={{ fontFamily: Typography.fonts.bold }}>
+          <Text key={index} style={{ fontFamily: FontFamily.bold }}>
             {part}
           </Text>
         );
@@ -84,29 +83,30 @@ export const ChatBubble = ({
   if (isUser) {
     return (
       <View style={[styles.bubbleRow, styles.bubbleRowRight]}>
-        <LinearGradient
-          colors={["#5A7BEF", "#24A0ED"]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={[styles.bubble, styles.userBubble]}
-        >
+        <View style={[styles.bubble, styles.userBubble]}>
           <Text style={[styles.bubbleText, styles.userText]}>{renderFormattedText(text)}</Text>
-        </LinearGradient>
+        </View>
       </View>
     );
   }
 
   const isAI = senderName === "Soul AI";
+  const showSparkle = !senderName || isAI;
 
   return (
     <View style={[styles.bubbleRow, styles.bubbleRowLeft]}>
-      <View style={{ flexDirection: "column", maxWidth: "86%" }}>
+      {showSparkle ? (
+        <View style={styles.avatar}>
+          <LogoMark size={16} color={Palette.accentFg} />
+        </View>
+      ) : null}
+      <View style={{ flexDirection: "column", maxWidth: "82%", flexShrink: 1 }}>
         {text ? (
           <View
             style={[
               styles.bubble,
               styles.assistantBubble,
-              { maxWidth: "100%", marginBottom: recommendedSound ? normalize(8) : 0 },
+              { maxWidth: "100%", marginBottom: recommendedSound ? 8 : 0 },
             ]}
           >
             {senderName && (
@@ -133,29 +133,18 @@ export const ChatBubble = ({
         {isHuman && (
           <TouchableOpacity
             onPress={() => router.push("/human-therapists")}
-            activeOpacity={0.8}
-            style={styles.humanLinkWrapper}
+            activeOpacity={0.85}
+            style={styles.humanLink}
+            accessibilityRole="button"
           >
-            <LinearGradient
-              colors={["#3BC0EB", "#5858E8"]}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={styles.humanLinkGradient}
-            >
-              <Feather
-                name="user"
-                size={normalize(16)}
-                color="#FFFFFF"
-                style={styles.humanLinkIcon}
-              />
-              <Text style={styles.humanLinkText}>Connect with a human therapist</Text>
-              <Feather
-                name="arrow-right"
-                size={normalize(14)}
-                color="#FFFFFF"
-                style={styles.humanLinkArrow}
-              />
-            </LinearGradient>
+            <Feather name="user" size={16} color={Palette.ink} style={styles.humanLinkIcon} />
+            <Text style={styles.humanLinkText}>Connect with a human therapist</Text>
+            <Feather
+              name="arrow-right"
+              size={15}
+              color={Palette.ink}
+              style={styles.humanLinkArrow}
+            />
           </TouchableOpacity>
         )}
       </View>
@@ -166,82 +155,86 @@ export const ChatBubble = ({
 const styles = StyleSheet.create({
   bubbleRow: {
     flexDirection: "row",
-    marginBottom: normalize(10),
+    marginBottom: 12,
   },
   bubbleRowLeft: {
     justifyContent: "flex-start",
+    alignItems: "flex-end",
+    gap: 8,
   },
   bubbleRowRight: {
     justifyContent: "flex-end",
   },
+  avatar: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: Palette.surface,
+    borderWidth: 1,
+    borderColor: Palette.border,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   bubble: {
-    maxWidth: "86%",
-    paddingHorizontal: normalize(14),
-    paddingVertical: normalize(12),
-    borderRadius: normalize(14),
+    maxWidth: "82%",
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderRadius: 22,
   },
   userBubble: {
-    borderTopRightRadius: normalize(6),
+    backgroundColor: Palette.accent,
+    borderBottomRightRadius: 8,
   },
   assistantBubble: {
-    backgroundColor: "#FFFFFF",
-    borderTopLeftRadius: normalize(6),
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 10,
-    elevation: 2,
+    backgroundColor: Palette.surface,
+    borderWidth: 1,
+    borderColor: Palette.border,
+    borderBottomLeftRadius: 8,
   },
   bubbleText: {
-    fontSize: normalize(14),
-    lineHeight: normalize(22),
+    fontSize: 15,
+    lineHeight: 22,
   },
   userText: {
-    fontFamily: Typography.fonts.medium,
-    color: "#FFFFFF",
+    fontFamily: FontFamily.medium,
+    color: Palette.ink,
   },
   assistantText: {
-    fontFamily: Typography.fonts.regular,
-    color: "#1C1C1E",
+    fontFamily: FontFamily.regular,
+    color: Palette.text,
   },
-  humanLinkWrapper: {
+  humanLink: {
     alignSelf: "flex-start",
-    marginTop: normalize(8),
-    shadowColor: "#5858E8",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 6,
-    elevation: 4,
-  },
-  humanLinkGradient: {
     flexDirection: "row",
     alignItems: "center",
-    borderRadius: normalize(20),
-    paddingVertical: normalize(10),
-    paddingHorizontal: normalize(16),
+    minHeight: 44,
+    marginTop: 8,
+    paddingHorizontal: 18,
+    borderRadius: Radius.pill,
+    backgroundColor: Palette.accent,
   },
   humanLinkIcon: {
-    marginRight: normalize(8),
+    marginRight: 8,
   },
   humanLinkText: {
-    fontFamily: Typography.fonts.bold,
-    fontSize: normalize(13),
-    color: "#FFFFFF",
+    fontFamily: FontFamily.semibold,
+    fontSize: 14,
+    color: Palette.ink,
   },
   humanLinkArrow: {
-    marginLeft: normalize(6),
+    marginLeft: 6,
   },
   senderContainerInside: {
     flexDirection: "row",
     alignItems: "center",
-    marginBottom: normalize(4),
+    marginBottom: 4,
   },
   senderNameInside: {
-    fontFamily: Typography.fonts.bold,
-    fontSize: normalize(12),
-    color: "#5A7BEF",
+    fontFamily: FontFamily.semibold,
+    fontSize: 12,
+    color: Palette.textMuted,
   },
   senderNameAIInside: {
-    color: "#3C61DD",
+    color: Palette.accentFg,
   },
 });

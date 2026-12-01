@@ -47,13 +47,10 @@ function navigateToCorrectScreen(user: UserProfile) {
     router.dismissAll();
   }
 
-  if (completed_step === 0) {
-    router.replace("/onboarding_one");
-  } else if (completed_step === 1) {
-    router.replace("/onboarding_two");
-  } else {
-    router.replace("/chatstarter");
-  }
+  // Progressive onboarding: only name + date of birth (18+) are required up front.
+  // Everything else is asked later from Home / in context.
+  const needsWelcome = !completed_step && (!user.full_name || !user.date_of_birth);
+  router.replace(needsWelcome ? "/welcome" : "/today");
 }
 
 export interface SocialLoginOptions {
@@ -104,7 +101,7 @@ async function loginWithSocialToken(
         if (router.canDismiss()) {
           router.dismissAll();
         }
-        router.replace("/onboarding_one");
+        router.replace("/welcome");
       }
 
       return { success: true, data: result.data };

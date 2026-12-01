@@ -1,7 +1,5 @@
-import { Typography } from "@/constants/Typography";
-import { hp, moderateScale, normalize, wp } from "@/utils/responsive";
+import { FontFamily, Palette, Radius, accentA } from "@/constants/theme";
 import { Feather } from "@expo/vector-icons";
-import { LinearGradient } from "expo-linear-gradient";
 import React, { useEffect, useRef } from "react";
 import { Animated, Easing, Modal, StyleSheet, Text, View } from "react-native";
 
@@ -78,7 +76,7 @@ export const PaymentVerificationOverlay: React.FC<PaymentVerificationOverlayProp
     <Modal transparent animationType="none" visible={visible}>
       <View style={styles.modalContainer}>
         <Animated.View style={[styles.backdrop, { opacity: opacityValue }]} />
-        <LinearGradient colors={["#FFFFFF", "#E2F4FF"]} style={styles.gradientContainer}>
+        <View style={styles.gradientContainer}>
           <View style={styles.cardContainer}>
             {/* Pulsing & Rotating Animation Rings */}
             <View style={styles.animationWrapper}>
@@ -104,12 +102,12 @@ export const PaymentVerificationOverlay: React.FC<PaymentVerificationOverlayProp
 
               {/* Central static icon container */}
               <View style={styles.iconCircle}>
-                <Feather name="shield" size={normalize(36)} color="#3C61DD" />
+                <Feather name="shield" size={34} color={Palette.accentFg} />
               </View>
             </View>
 
             {/* Verification Content */}
-            <Text style={styles.title}>Verifying Payment</Text>
+            <Text style={styles.title}>Verifying payment</Text>
             <Text style={styles.subtitle}>
               {therapistName
                 ? `Confirming appointment with ${therapistName}...`
@@ -128,16 +126,11 @@ export const PaymentVerificationOverlay: React.FC<PaymentVerificationOverlayProp
 
             {/* Footer lock and brand logo */}
             <View style={styles.footerRow}>
-              <Feather
-                name="lock"
-                size={normalize(14)}
-                color="#3C61DD"
-                style={{ marginRight: 6 }}
-              />
+              <Feather name="lock" size={14} color={Palette.textMuted} style={{ marginRight: 6 }} />
               <Text style={styles.footerText}>Secure Payment via Razorpay</Text>
             </View>
           </View>
-        </LinearGradient>
+        </View>
       </View>
     </Modal>
   );
@@ -148,113 +141,104 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
+    paddingHorizontal: 20,
   },
   backdrop: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: "rgba(0, 0, 0, 0.4)",
+    backgroundColor: "rgba(0, 0, 0, 0.8)",
   },
   gradientContainer: {
-    width: wp(90),
-    borderRadius: normalize(24),
-    paddingHorizontal: moderateScale(24),
-    paddingVertical: moderateScale(36),
+    width: "100%",
+    maxWidth: 420,
+    borderRadius: Radius.xl,
+    backgroundColor: Palette.surface,
+    borderWidth: 1,
+    borderColor: Palette.borderStrong,
+    paddingHorizontal: 24,
+    paddingVertical: 32,
     alignItems: "center",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.1,
-    shadowRadius: 20,
-    elevation: 8,
   },
   cardContainer: {
     width: "100%",
     alignItems: "center",
   },
   animationWrapper: {
-    width: normalize(120),
-    height: normalize(120),
+    width: 120,
+    height: 120,
     justifyContent: "center",
     alignItems: "center",
-    marginBottom: hp(3.5),
+    marginBottom: 24,
   },
   spinnerRing: {
     position: "absolute",
-    width: normalize(100),
-    height: normalize(100),
-    borderRadius: normalize(50),
-    borderWidth: 3.5,
-    borderColor: "rgba(60, 97, 221, 0.25)",
-    borderTopColor: "#3C61DD",
+    width: 104,
+    height: 104,
+    borderRadius: 52,
+    borderWidth: 3,
+    borderColor: accentA(0.18),
+    borderTopColor: Palette.accent,
   },
   pulseBackdrop: {
     position: "absolute",
-    width: normalize(80),
-    height: normalize(80),
-    borderRadius: normalize(40),
-    backgroundColor: "rgba(60, 97, 221, 0.08)",
+    width: 84,
+    height: 84,
+    borderRadius: 42,
+    backgroundColor: accentA(0.1),
   },
   iconCircle: {
-    width: normalize(70),
-    height: normalize(70),
-    borderRadius: normalize(35),
-    backgroundColor: "#FFFFFF",
+    width: 70,
+    height: 70,
+    borderRadius: 35,
+    backgroundColor: Palette.accentDeep,
     justifyContent: "center",
     alignItems: "center",
-    shadowColor: "#3C61DD",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.15,
-    shadowRadius: 8,
-    elevation: 3,
   },
   title: {
-    fontFamily: Typography.fonts.bold,
-    fontSize: normalize(22),
-    color: "#1E293B",
+    fontFamily: FontFamily.regular,
+    fontSize: 26,
+    lineHeight: 32,
+    letterSpacing: -0.3,
+    color: Palette.text,
     textAlign: "center",
-    marginBottom: hp(0.8),
+    marginBottom: 6,
   },
   subtitle: {
-    fontFamily: Typography.fonts.medium,
-    fontSize: normalize(15),
-    color: "#3C61DD",
+    fontFamily: FontFamily.medium,
+    fontSize: 15,
+    color: Palette.accentFg,
     textAlign: "center",
-    marginBottom: hp(3.5),
+    marginBottom: 24,
   },
   infoCard: {
-    backgroundColor: "#FFFFFF",
-    borderRadius: normalize(16),
-    padding: moderateScale(16),
+    backgroundColor: Palette.surfaceRaised,
+    borderRadius: Radius.md,
+    padding: 16,
     width: "100%",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.03,
-    shadowRadius: 6,
-    elevation: 1,
-    marginBottom: hp(4),
+    marginBottom: 24,
   },
   infoText: {
-    fontFamily: Typography.fonts.regular,
-    fontSize: normalize(13.5),
-    color: "#64748B",
+    fontFamily: FontFamily.regular,
+    fontSize: 14,
+    color: Palette.textMuted,
     textAlign: "center",
-    lineHeight: normalize(20),
-    marginBottom: hp(1.2),
+    lineHeight: 20,
+    marginBottom: 10,
   },
   warningText: {
-    fontFamily: Typography.fonts.bold,
-    fontSize: normalize(12.5),
-    color: "#EF4444",
+    fontFamily: FontFamily.semibold,
+    fontSize: 13,
+    color: Palette.sosText,
     textAlign: "center",
-    lineHeight: normalize(18),
+    lineHeight: 18,
   },
   footerRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    opacity: 0.8,
   },
   footerText: {
-    fontFamily: Typography.fonts.medium,
-    fontSize: normalize(12),
-    color: "#475569",
+    fontFamily: FontFamily.medium,
+    fontSize: 13,
+    color: Palette.textMuted,
   },
 });

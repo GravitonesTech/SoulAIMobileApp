@@ -1,3 +1,4 @@
+import { Palette } from "@/constants/theme";
 import { Typography } from "@/constants/Typography";
 import { moderateScale, normalize } from "@/utils/responsive";
 import { Feather } from "@expo/vector-icons";
@@ -46,7 +47,7 @@ export function OfflineBanner() {
       pointerEvents={isConnected ? "none" : "auto"}
     >
       <View style={styles.content}>
-        <Feather name="wifi-off" size={normalize(16)} color="#FFFFFF" style={styles.icon} />
+        <Feather name="wifi-off" size={normalize(16)} color={Palette.sosText} style={styles.icon} />
         <Text style={styles.text}>You are currently offline. Check your connection.</Text>
       </View>
     </Animated.View>
@@ -59,7 +60,9 @@ const styles = StyleSheet.create({
     top: 0,
     left: 0,
     right: 0,
-    backgroundColor: "#FF3B30", // Vibrant red warning color
+    backgroundColor: "#1F0E0C", // dark surface tinted with Palette.danger
+    borderBottomWidth: 1,
+    borderBottomColor: Palette.sosBorder,
     zIndex: 9999,
     paddingBottom: moderateScale(10),
     shadowColor: "#000",
@@ -78,7 +81,7 @@ const styles = StyleSheet.create({
     marginRight: moderateScale(8),
   },
   text: {
-    color: "#FFFFFF",
+    color: Palette.sosText,
     fontSize: normalize(13),
     fontFamily: Typography.fonts.medium || "System",
     textAlign: "center",

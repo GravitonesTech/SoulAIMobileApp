@@ -4,19 +4,23 @@ import { ChatQuickActions } from "@/components/chat/ChatQuickActions";
 import { TypingIndicator } from "@/components/chat/TypingIndicator";
 import { AppHeader } from "@/components/ui/AppHeader";
 import { ENDPOINTS } from "@/constants/endpoints";
-import { Typography } from "@/constants/Typography";
+import { FontFamily, Palette } from "@/constants/theme";
+import { Illustration } from "@/components/illustrations";
 import { useKeyboardVisibility } from "@/hooks/useKeyboardVisibility";
+import { useAppSelector } from "@/store/hooks";
 import { apiClient } from "@/utils/api";
 import { normalize } from "@/utils/responsive";
+import { StreamUnavailableError, streamChat } from "@/utils/chatStream";
+import { haptics } from "@/utils/haptics";
 import { toast } from "@/utils/toast";
 import { isCancel } from "axios";
-import { LinearGradient } from "expo-linear-gradient";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -24,6 +28,13 @@ import {
 } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
+
+const CHAT_STARTERS = [
+  "I'm feeling anxious today",
+  "I can't sleep",
+  "I need to vent",
+  "Help me calm down",
+];
 
 type RecommendedSound = {
   id: number;
@@ -44,6 +55,7 @@ type ChatMessage = {
 
 export default function ChatScreen() {
   const router = useRouter();
+  const hasToneSet = useAppSelector((st) => (st.auth.user?.response_styles?.length ?? 0) > 0);
   const {
     therapy,
     initialMessage,
@@ -212,19 +224,79 @@ export default function ChatScreen() {
     }
     setIsLoading(true);
 
+    const requestBody = {
+      session_id: sessionId || "",
+      user_input: trimmed,
+      selected_model: "claude",
+      selected_therapy: selected_therapy?.toLowerCase() || "",
+    };
+
+    // ── 1. Stream the reply word-by-word ────────────────────────────────────
+    // Falls back to the regular request below if streaming isn't available
+    // (older server, expired token) or fails before any text arrived.
+    const streamId = `m-${Date.now()}-a`;
+    let streamedAny = false;
     try {
-      const response = await apiClient.post(
-        ENDPOINTS.chat.send,
-        {
-          session_id: sessionId || "",
-          user_input: trimmed,
-          selected_model: "claude",
-          selected_therapy: selected_therapy?.toLowerCase() || "",
+      const final = await streamChat(requestBody, {
+        signal: controller.signal,
+        onDelta: (chunk) => {
+          if (controller.signal.aborted) return;
+          if (!streamedAny) {
+            streamedAny = true;
+            haptics.light();
+            setIsLoading(false); // hide the typing dots once words start arriving
+            setMessages((prev) => [
+              ...prev,
+              { id: streamId, role: "assistant", text: chunk, shouldAnimate: false },
+            ]);
+          } else {
+            setMessages((prev) =>
+              prev.map((m) => (m.id === streamId ? { ...m, text: m.text + chunk } : m)),
+            );
+          }
         },
-        {
-          signal: controller.signal,
-        },
+      });
+      if (controller.signal.aborted) return;
+      const finalMessage: ChatMessage = {
+        id: streamId,
+        role: "assistant",
+        text: final?.response || "",
+        shouldAnimate: false,
+        recommendedSound: final?.recommended_sound || null,
+        isHuman: final?.is_human || false,
+      };
+      setMessages((prev) =>
+        streamedAny
+          ? prev.map((m) => (m.id === streamId ? finalMessage : m))
+          : [...prev, finalMessage],
       );
+      if (abortControllerRef.current === controller) {
+        setIsLoading(false);
+        abortControllerRef.current = null;
+      }
+      return;
+    } catch (streamError) {
+      if (controller.signal.aborted || (streamError as any)?.name === "AbortError") return;
+      if (streamedAny) {
+        // The reply was partly shown; keep it rather than sending the message twice.
+        console.warn("[Chat] Stream interrupted:", streamError);
+        toast.error("Connection interrupted", "The reply may be incomplete. Please try again.");
+        if (abortControllerRef.current === controller) {
+          setIsLoading(false);
+          abortControllerRef.current = null;
+        }
+        return;
+      }
+      if (!(streamError instanceof StreamUnavailableError)) {
+        console.warn("[Chat] Streaming failed, falling back:", streamError);
+      }
+    }
+
+    // ── 2. Fallback: regular request/response ───────────────────────────────
+    try {
+      const response = await apiClient.post(ENDPOINTS.chat.send, requestBody, {
+        signal: controller.signal,
+      });
 
       // Guard against updating state after request is aborted
       if (controller.signal.aborted) {
@@ -249,7 +321,12 @@ export default function ChatScreen() {
         toast.error("Error", response.message || "Failed to get response from AI");
       }
     } catch (error) {
-      if (isCancel(error) || controller.signal.aborted || (error as any)?.name === "AbortError" || (error as any)?.message === "canceled") {
+      if (
+        isCancel(error) ||
+        controller.signal.aborted ||
+        (error as any)?.name === "AbortError" ||
+        (error as any)?.message === "canceled"
+      ) {
         console.log("[Chat] Request cancelled:", error);
         return;
       }
@@ -272,8 +349,8 @@ export default function ChatScreen() {
     setIsAnimating(false);
     setMessages((prev) =>
       prev.map((msg, index) =>
-        index === prev.length - 1 ? { ...msg, shouldAnimate: false } : msg
-      )
+        index === prev.length - 1 ? { ...msg, shouldAnimate: false } : msg,
+      ),
     );
   };
 
@@ -347,12 +424,7 @@ export default function ChatScreen() {
   };
 
   return (
-    <LinearGradient
-      colors={["#FFFFFF", "#E2F4FF"]}
-      start={{ x: 0.1, y: 0.1 }}
-      end={{ x: 1, y: 1 }}
-      style={styles.container}
-    >
+    <View style={styles.container}>
       <SafeAreaView style={styles.safeArea}>
         <KeyboardAvoidingView
           style={styles.flex1}
@@ -361,6 +433,9 @@ export default function ChatScreen() {
           <Animated.View style={styles.flex1} entering={FadeIn.duration(200)}>
             {/* Header */}
             <AppHeader
+              onLeftPress={() =>
+                router.canGoBack() ? router.back() : router.replace("/today" as any)
+              }
               title={showNewChatButton !== "true" ? (therapy ? therapy : undefined) : undefined}
               showBadge={showNewChatButton !== "true" ? true : false}
               onNewChatPress={showNewChatButton === "true" ? handleNewChatPress : undefined}
@@ -382,12 +457,36 @@ export default function ChatScreen() {
             >
               {isHistoryLoading || isStale ? (
                 <View style={styles.loadingContainer}>
-                  <ActivityIndicator size="small" color="#3C61DD" />
+                  <ActivityIndicator size="small" color={Palette.accentFg} />
                 </View>
               ) : messages.length === 0 ? (
                 <View style={styles.emptyStateContainer}>
-                  <Text style={styles.emptyStateText}>No messages yet.</Text>
-                  <Text style={styles.emptyStateText}>Send a message to start!</Text>
+                  <Illustration name="chat" size={200} animated />
+                  <Text style={styles.emptyStateTitle}>I&apos;m here for you</Text>
+                  <Text style={styles.emptyStateText}>
+                    Say anything that&apos;s on your mind — or start with one of these.
+                  </Text>
+                  {!hasToneSet && (
+                    <Pressable
+                      accessibilityRole="button"
+                      onPress={() => router.push({ pathname: "/personalize", params: { q: "style" } } as any)}
+                      style={({ pressed }) => [styles.toneLink, pressed && { opacity: 0.7 }]}
+                    >
+                      <Text style={styles.toneLinkText}>✦ Choose how I talk to you</Text>
+                    </Pressable>
+                  )}
+                  <View style={styles.starters}>
+                    {CHAT_STARTERS.map((s) => (
+                      <Pressable
+                        key={s}
+                        accessibilityRole="button"
+                        onPress={() => handleSend(s)}
+                        style={({ pressed }) => [styles.starter, pressed && { opacity: 0.7 }]}
+                      >
+                        <Text style={styles.starterText}>{s}</Text>
+                      </Pressable>
+                    ))}
+                  </View>
                 </View>
               ) : (
                 messages.map((m, index) => (
@@ -417,11 +516,11 @@ export default function ChatScreen() {
               <ChatQuickActions
                 onSoundHealingPress={handleSoundHealing}
                 onBreathingPress={() => {
-                  router.push("/(drawer)/breathing" as any);
+                  router.push("/(tabs)/breathing" as any);
                 }}
                 onTherapistPress={() => {
                   router.push({
-                    pathname: "/(drawer)/human-therapists",
+                    pathname: "/(tabs)/human-therapists",
                     params: {
                       from: "chat",
                       sessionId: sessionId || "",
@@ -443,19 +542,18 @@ export default function ChatScreen() {
               onSend={handleSend}
               isAnimating={isLoading || isAnimating}
               onStop={handleStop}
-              disabled={
-                isHistoryLoading || isSoundHealingLoading || isStale
-              }
+              disabled={isHistoryLoading || isSoundHealingLoading || isStale}
             />
           </Animated.View>
         </KeyboardAvoidingView>
       </SafeAreaView>
-    </LinearGradient>
+    </View>
   );
 }
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    backgroundColor: Palette.black,
   },
   safeArea: {
     flex: 1,
@@ -468,15 +566,61 @@ const styles = StyleSheet.create({
     paddingTop: normalize(12),
     paddingBottom: normalize(16),
   },
+  toneLink: {
+    marginTop: 14,
+    paddingVertical: 6,
+  },
+  toneLinkText: {
+    fontFamily: FontFamily.semibold,
+    fontSize: 14,
+    color: Palette.accentFg,
+  },
+  starters: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "center",
+    gap: 8,
+    marginTop: 20,
+  },
+  starter: {
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: 999,
+    backgroundColor: Palette.surface,
+    borderWidth: 1,
+    borderColor: Palette.borderStrong,
+  },
+  starterText: {
+    fontFamily: FontFamily.medium,
+    fontSize: 14,
+    color: Palette.textSoft,
+  },
   emptyStateContainer: {
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
+    gap: 6,
+  },
+  emptyMark: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    backgroundColor: Palette.surface,
+    borderWidth: 1,
+    borderColor: Palette.border,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 10,
+  },
+  emptyStateTitle: {
+    fontFamily: FontFamily.medium,
+    fontSize: 18,
+    color: Palette.text,
   },
   emptyStateText: {
-    fontFamily: Typography.fonts.regular,
-    fontSize: normalize(14),
-    color: "#8A8A8E",
+    fontFamily: FontFamily.regular,
+    fontSize: 14,
+    color: Palette.textMuted,
   },
   loadingContainer: {
     flex: 1,

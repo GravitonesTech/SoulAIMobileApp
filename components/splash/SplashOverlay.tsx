@@ -1,9 +1,9 @@
-import { Colors } from "@/constants/theme";
+import { GlowOrb, TopGlow } from "@/components/soul";
+import { Palette } from "@/constants/theme";
 import { Typography } from "@/constants/Typography";
 import { normalize } from "@/utils/responsive";
-import { LinearGradient } from "expo-linear-gradient";
 import React, { useEffect, useRef, useState } from "react";
-import { Animated, Easing, StyleSheet, View } from "react-native";
+import { Animated, Easing, Image, StyleSheet, Text, View } from "react-native";
 
 interface SplashOverlayProps {
   /** Triggered when auth checks / minimum display timer complete */
@@ -24,25 +24,34 @@ export const SplashOverlay: React.FC<SplashOverlayProps> = ({ isReady, onFinish 
   const [breathText, setBreathText] = useState("Breathe In");
   const [animationFinished, setAnimationFinished] = useState(false);
 
-  // Scale interpolations (0: collapsed/normal, 1: fully expanded)
-  const scale = breathScale.interpolate({
+  // Scale interpolations (0: rest, 1: full breath)
+  const glowScale = breathScale.interpolate({
     inputRange: [0, 1],
-    outputRange: [1.0, 2.8],
+    outputRange: [0.85, 1.55],
+  });
+  const markScale = breathScale.interpolate({
+    inputRange: [0, 1],
+    outputRange: [1, 1.12],
+  });
+  const ringScale1 = breathScale.interpolate({
+    inputRange: [0, 1],
+    outputRange: [1, 1.7],
+  });
+  const ringScale2 = breathScale.interpolate({
+    inputRange: [0, 1],
+    outputRange: [1.15, 2.3],
   });
 
-  const outerScale1 = breathScale.interpolate({
-    inputRange: [0, 1],
-    outputRange: [1.1, 3.6],
+  // Brand lockup is visible while the rings are hidden (before and after the breath cycle)
+  // Hand-off, not a cross-fade: the logo only shows once the breathing layer is nearly gone.
+  const brandOpacity = ringsOpacity.interpolate({
+    inputRange: [0, 0.25, 1],
+    outputRange: [1, 0, 0],
   });
 
-  const outerScale2 = breathScale.interpolate({
+  const ringScale3 = breathScale.interpolate({
     inputRange: [0, 1],
-    outputRange: [1.2, 4.8],
-  });
-
-  const outerScale3 = breathScale.interpolate({
-    inputRange: [0, 1],
-    outputRange: [1.3, 6.0],
+    outputRange: [1.3, 2.9],
   });
 
   useEffect(() => {
@@ -141,173 +150,102 @@ export const SplashOverlay: React.FC<SplashOverlayProps> = ({ isReady, onFinish 
       ]}
       pointerEvents="none"
     >
-      <LinearGradient
-        colors={[Colors.gradient.start, Colors.gradient.end]}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={styles.container}
-      >
-        <View style={styles.contentContainer}>
-          {/* Fading container wrapping all scaling rings */}
-          <Animated.View style={[styles.ringsWrapper, { opacity: ringsOpacity }]}>
-            {/* Concentric rings scaling up */}
-            <Animated.View
-              style={[
-                styles.ring,
-                styles.outerRing3,
-                {
-                  transform: [{ scale: outerScale3 }],
-                },
-              ]}
-            >
-              <LinearGradient
-                colors={["#3C61DD", "#3BC0EB"]}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-                style={styles.gradientFill}
-              />
-            </Animated.View>
+      <View style={styles.container}>
+        <TopGlow height={360} />
 
-            <Animated.View
-              style={[
-                styles.ring,
-                styles.outerRing2,
-                {
-                  transform: [{ scale: outerScale2 }],
-                },
-              ]}
-            >
-              <LinearGradient
-                colors={["#3C61DD", "#3BC0EB"]}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-                style={styles.gradientFill}
-              />
-            </Animated.View>
+        {/* Full logo — same size and position as the native launch screen, so the hand-off is seamless */}
+        <Animated.View style={[styles.center, { opacity: brandOpacity }]}>
+          <GlowOrb size={normalize(300)} intensity={0.28} style={styles.absCenter} />
+          <Image
+            source={require("@/assets/images/logo.png")}
+            style={styles.fullLogo}
+            resizeMode="contain"
+          />
+        </Animated.View>
 
-            <Animated.View
-              style={[
-                styles.ring,
-                styles.outerRing1,
-                {
-                  transform: [{ scale: outerScale1 }],
-                },
-              ]}
-            >
-              <LinearGradient
-                colors={["#3C61DD", "#3BC0EB"]}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-                style={styles.gradientFill}
-              />
-            </Animated.View>
-
-            {/* Center circle */}
-            <Animated.View
-              style={[
-                styles.centerCircle,
-                {
-                  transform: [{ scale: scale }],
-                },
-              ]}
-            >
-              <LinearGradient
-                colors={["#3C61DD", "#3BC0EB"]}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-                style={styles.gradientFill}
-              />
-            </Animated.View>
+        {/* Breathing moment */}
+        <Animated.View style={[styles.center, { opacity: ringsOpacity }]}>
+          <Animated.View style={[styles.ring, styles.ring3, { transform: [{ scale: ringScale3 }] }]} />
+          <Animated.View style={[styles.ring, styles.ring2, { transform: [{ scale: ringScale2 }] }]} />
+          <Animated.View style={[styles.ring, styles.ring1, { transform: [{ scale: ringScale1 }] }]} />
+          <Animated.View style={[styles.absCenter, { transform: [{ scale: glowScale }] }]}>
+            <GlowOrb size={normalize(220)} intensity={0.9} />
           </Animated.View>
+          <Animated.Image
+            source={require("@/assets/images/logo-mark.png")}
+            style={[styles.mark, { transform: [{ scale: markScale }] }]}
+            resizeMode="contain"
+          />
+        </Animated.View>
 
-          {/* Centered text overlay, not scaled */}
-          <Animated.View
-            style={[styles.textOverlay, { opacity: ringsOpacity }]}
-            pointerEvents="none"
-          >
-            <Animated.Text style={[styles.centerText, { opacity: textOpacity }]}>
-              {breathText}
-            </Animated.Text>
-          </Animated.View>
-        </View>
-      </LinearGradient>
+        <Animated.View style={[styles.captionWrap, { opacity: ringsOpacity }]}>
+          <Animated.Text style={[styles.caption, { opacity: textOpacity }]}>
+            {breathText}
+          </Animated.Text>
+          <Text style={styles.hint}>Take a moment before you begin</Text>
+        </Animated.View>
+      </View>
     </Animated.View>
   );
 };
 
+const RING = normalize(170);
+
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
+    backgroundColor: Palette.black,
   },
-  contentContainer: {
-    justifyContent: "center",
+  center: {
+    ...StyleSheet.absoluteFillObject,
     alignItems: "center",
-    width: "100%",
-    height: "100%",
-    position: "relative",
+    justifyContent: "center",
   },
-  ringsWrapper: {
-    justifyContent: "center",
-    alignItems: "center",
+  absCenter: {
     position: "absolute",
-    width: "100%",
-    height: "100%",
-    opacity: 0,
+  },
+  fullLogo: {
+    width: 220,
+    height: 220,
   },
   ring: {
     position: "absolute",
-    overflow: "hidden",
+    width: RING,
+    height: RING,
+    borderRadius: RING / 2,
+    borderWidth: 1,
   },
-  outerRing3: {
-    width: normalize(180),
-    height: normalize(180),
-    borderRadius: normalize(90),
-    opacity: 0.16,
+  ring1: {
+    borderColor: "rgba(219,239,144,0.32)",
   },
-  outerRing2: {
-    width: normalize(150),
-    height: normalize(150),
-    borderRadius: normalize(75),
-    opacity: 0.24,
+  ring2: {
+    borderColor: "rgba(219,239,144,0.18)",
   },
-  outerRing1: {
-    width: normalize(120),
-    height: normalize(120),
-    borderRadius: normalize(60),
-    opacity: 0.32,
+  ring3: {
+    borderColor: "rgba(219,239,144,0.09)",
   },
-  centerCircle: {
-    width: normalize(80),
-    height: normalize(80),
-    borderRadius: normalize(40),
-    overflow: "hidden",
-    opacity: 0.64,
-    shadowColor: "#3C61DD",
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.35,
-    shadowRadius: 16,
-    elevation: 8,
+  mark: {
+    width: normalize(84),
+    height: normalize(84),
+    tintColor: Palette.accentInk,
   },
-  gradientFill: {
-    width: "100%",
-    height: "100%",
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  textOverlay: {
+  captionWrap: {
     position: "absolute",
-    justifyContent: "center",
+    left: 0,
+    right: 0,
+    bottom: "16%",
     alignItems: "center",
-    width: "100%",
+    gap: 8,
   },
-  centerText: {
-    fontFamily: Typography.fonts.medium,
-    fontSize: normalize(20),
-    color: "#FFFFFF",
-    textAlign: "center",
-    paddingHorizontal: normalize(20),
-    lineHeight: normalize(24),
+  caption: {
+    fontFamily: Typography.fonts.light,
+    fontSize: normalize(30),
+    letterSpacing: -0.4,
+    color: Palette.text,
+  },
+  hint: {
+    fontFamily: Typography.fonts.regular,
+    fontSize: normalize(14),
+    color: Palette.textMuted,
   },
 });

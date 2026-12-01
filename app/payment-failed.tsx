@@ -1,8 +1,9 @@
-import { Typography } from "@/constants/Typography";
-import { hp, normalize, wp } from "@/utils/responsive";
+import { PillButton } from "@/components/soul";
+import { Palette, TextStyles } from "@/constants/theme";
 import { useRouter } from "expo-router";
+import { Illustration } from "@/components/illustrations";
 import React from "react";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function PaymentFailedScreen() {
@@ -18,27 +19,37 @@ export default function PaymentFailedScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
       <View style={styles.content}>
+        <Illustration name="error" size={220} />
+
         {/* Failed Details */}
         <View style={styles.textContainer}>
-          <Text style={styles.title}>Payment Failed!</Text>
-          <Text style={styles.subtitle}>{"Unfortunately, We couldn't\nprocess your payment."}</Text>
+          <Text style={styles.title} accessibilityRole="header">
+            Payment didn&apos;t go through
+          </Text>
+          <Text style={styles.subtitle}>
+            {"Your session isn't booked yet. Please try again, or use a different payment method."}
+          </Text>
         </View>
 
         {/* Change Payment Method Button */}
-        <TouchableOpacity activeOpacity={0.85} onPress={handleChangePayment} style={styles.button}>
-          <Text style={styles.buttonText}>Change Payment Method</Text>
-        </TouchableOpacity>
+        <PillButton
+          title="Change payment method"
+          size="lg"
+          fullWidth
+          onPress={handleChangePayment}
+        />
 
         {/* Contact Support Link */}
-        <TouchableOpacity
-          activeOpacity={0.7}
+        <PillButton
+          title="Contact support"
+          variant="ghost"
+          size="lg"
+          fullWidth
           onPress={handleContactSupport}
           style={styles.supportButton}
-        >
-          <Text style={styles.supportText}>Contact Support</Text>
-        </TouchableOpacity>
+        />
       </View>
     </SafeAreaView>
   );
@@ -47,59 +58,41 @@ export default function PaymentFailedScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#F3F7FE",
+    backgroundColor: Palette.black,
   },
   content: {
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    paddingHorizontal: wp(8),
+    paddingHorizontal: 24,
+  },
+  iconCircle: {
+    width: 84,
+    height: 84,
+    borderRadius: 42,
+    backgroundColor: Palette.sosBg,
+    borderWidth: 1,
+    borderColor: Palette.sosBorder,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 24,
   },
   textContainer: {
     alignItems: "center",
-    marginBottom: hp(5),
+    marginBottom: 40,
+    gap: 10,
   },
   title: {
-    fontFamily: Typography.fonts.regular,
-    fontSize: normalize(32),
-    color: "#A60000",
+    ...TextStyles.display,
+    color: Palette.text,
     textAlign: "center",
-    marginBottom: hp(2.5),
   },
   subtitle: {
-    fontFamily: Typography.fonts.medium,
-    fontSize: normalize(16),
-    color: "#A60000",
+    ...TextStyles.body,
+    color: Palette.textMuted,
     textAlign: "center",
-    lineHeight: normalize(24),
-  },
-  button: {
-    width: "100%",
-    backgroundColor: "#FFFFFF",
-    borderWidth: 1.5,
-    borderColor: "#A60000",
-    borderRadius: normalize(12),
-    paddingVertical: hp(1.8),
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: hp(4),
-    shadowColor: "#A60000",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.05,
-    shadowRadius: 6,
-    elevation: 2,
-  },
-  buttonText: {
-    fontFamily: Typography.fonts.bold,
-    fontSize: normalize(16),
-    color: "#A60000",
   },
   supportButton: {
-    paddingVertical: hp(1),
-  },
-  supportText: {
-    fontFamily: Typography.fonts.bold,
-    fontSize: normalize(14),
-    color: "#3C61DD",
+    marginTop: 12,
   },
 });

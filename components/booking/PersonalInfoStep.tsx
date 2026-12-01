@@ -1,11 +1,10 @@
 import { AvailabilitySlots } from "@/components/therapist/AvailabilitySlots";
+import { PillButton, SText } from "@/components/soul";
 import { AppInput } from "@/components/ui/AppInput";
-import { Typography } from "@/constants/Typography";
+import { FontFamily, Palette, Radius } from "@/constants/theme";
 import { AvailabilityDay } from "@/types/therapist";
-import { hp, moderateScale, normalize } from "@/utils/responsive";
-import { Feather } from "@expo/vector-icons";
 import React from "react";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 
 interface PersonalInfoStepProps {
   fullName: string;
@@ -39,14 +38,16 @@ export const PersonalInfoStep: React.FC<PersonalInfoStepProps> = ({
   return (
     <View style={styles.stepContent}>
       {/* Identification Section */}
-      <Text style={styles.sectionTitle}>IDENTIFICATION</Text>
+      <SText variant="h2" style={styles.sectionTitle}>
+        Your details
+      </SText>
       <View style={styles.inputsGroup}>
         <AppInput
           placeholder="Full Name"
           value={fullName}
           onChangeText={setFullName}
           inputStyle={styles.inputField}
-          placeholderTextColor="#8A8A8E"
+          placeholderTextColor={Palette.textSubtle}
           editable={false}
           style={styles.disabledInput}
         />
@@ -57,7 +58,7 @@ export const PersonalInfoStep: React.FC<PersonalInfoStepProps> = ({
           keyboardType="email-address"
           autoCapitalize="none"
           inputStyle={styles.inputField}
-          placeholderTextColor="#8A8A8E"
+          placeholderTextColor={Palette.textSubtle}
           editable={false}
           style={styles.disabledInput}
         />
@@ -67,7 +68,7 @@ export const PersonalInfoStep: React.FC<PersonalInfoStepProps> = ({
           onChangeText={(text) => setPhoneNumber(text.replace(/\D/g, ""))}
           keyboardType="phone-pad"
           inputStyle={styles.inputField}
-          placeholderTextColor="#8A8A8E"
+          placeholderTextColor={Palette.textSubtle}
           maxLength={10}
         />
         {phoneNumber.length === 0 ? (
@@ -87,7 +88,12 @@ export const PersonalInfoStep: React.FC<PersonalInfoStepProps> = ({
       </View>
 
       {/* Notes Input */}
-      <Text style={styles.sectionTitle}>NOTES FOR THERAPIST (OPTIONAL)</Text>
+      <SText variant="h2" style={styles.sectionTitle}>
+        Notes for your therapist{" "}
+        <SText variant="body" color={Palette.textMuted}>
+          (optional)
+        </SText>
+      </SText>
       <View style={styles.noteContainer}>
         <AppInput
           placeholder="Describe any specifics you want the therapist to know..."
@@ -99,18 +105,21 @@ export const PersonalInfoStep: React.FC<PersonalInfoStepProps> = ({
           maxLength={300}
           style={styles.noteInputWrapper}
           inputStyle={styles.noteInput}
-          placeholderTextColor="#8A8A8E"
+          placeholderTextColor={Palette.textSubtle}
         />
         <View style={styles.noteFooter}>
           <Text style={styles.charCount}>{notes.length}/300</Text>
-          <Feather name="corner-right-down" size={normalize(12)} color="#A0A0A0" />
         </View>
       </View>
 
       {/* Submit Action */}
-      <TouchableOpacity style={styles.actionButton} onPress={onContinue} activeOpacity={0.85}>
-        <Text style={styles.actionButtonText}>Continue to Payment</Text>
-      </TouchableOpacity>
+      <PillButton
+        title="Continue to payment"
+        iconRight="arrow-right"
+        size="lg"
+        fullWidth
+        onPress={onContinue}
+      />
     </View>
   );
 };
@@ -120,90 +129,65 @@ const styles = StyleSheet.create({
     width: "100%",
   },
   sectionTitle: {
-    fontFamily: Typography.fonts.bold,
-    fontSize: normalize(12),
-    color: "#666",
-    marginBottom: hp(1.5),
-    letterSpacing: 0.5,
+    marginBottom: 12,
   },
   inputsGroup: {
-    gap: hp(1.2),
-    marginBottom: hp(3),
+    gap: 10,
+    marginBottom: 28,
   },
   inputField: {
-    fontFamily: Typography.fonts.medium,
-    fontSize: normalize(15),
+    fontFamily: FontFamily.medium,
+    fontSize: 16,
   },
   disabledInput: {
-    backgroundColor: "#F2F2F7",
-    borderColor: "#E5E5EA",
-    opacity: 0.65,
+    backgroundColor: Palette.surfaceRaised,
+    borderColor: Palette.border,
+    opacity: 0.7,
   },
   slotsSection: {
-    marginBottom: hp(1),
+    marginBottom: 0,
   },
   noteContainer: {
-    backgroundColor: "#FFF",
-    borderRadius: normalize(16),
-    padding: moderateScale(12),
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 8,
-    elevation: 1,
-    marginBottom: hp(4),
+    backgroundColor: Palette.surface,
+    borderRadius: Radius.lg,
+    borderWidth: 1,
+    borderColor: Palette.borderStrong,
+    padding: 16,
+    marginBottom: 28,
   },
   noteInputWrapper: {
     backgroundColor: "transparent",
     borderWidth: 0,
-    height: hp(12),
+    borderRadius: 0,
+    height: 110,
     paddingHorizontal: 0,
   },
   noteInput: {
-    fontFamily: Typography.fonts.regular,
-    fontSize: normalize(14),
+    fontFamily: FontFamily.regular,
+    fontSize: 15,
+    lineHeight: 21,
     textAlignVertical: "top",
     height: "100%",
   },
   noteFooter: {
     flexDirection: "row",
-    justifyContent: "space-between",
+    justifyContent: "flex-end",
     alignItems: "center",
     borderTopWidth: 1,
-    borderTopColor: "#F2F2F7",
-    paddingTop: hp(1),
-    marginTop: hp(1),
+    borderTopColor: Palette.border,
+    paddingTop: 8,
+    marginTop: 8,
   },
   charCount: {
-    fontFamily: Typography.fonts.regular,
-    fontSize: normalize(11),
-    color: "#A0A0A0",
-  },
-  actionButton: {
-    backgroundColor: "#3C61DD",
-    borderRadius: normalize(30),
-    height: normalize(52),
-    justifyContent: "center",
-    alignItems: "center",
-    alignSelf: "flex-end",
-    paddingHorizontal: moderateScale(28),
-    shadowColor: "#3C61DD",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.25,
-    shadowRadius: 6,
-    elevation: 4,
-    marginTop: hp(2),
-  },
-  actionButtonText: {
-    fontFamily: Typography.fonts.bold,
-    fontSize: normalize(15),
-    color: "#FFF",
+    fontFamily: FontFamily.medium,
+    fontSize: 12,
+    color: Palette.textSubtle,
   },
   errorText: {
-    fontFamily: Typography.fonts.regular,
-    fontSize: normalize(12),
-    color: "#FF3B30",
-    marginTop: hp(-0.5),
-    marginLeft: normalize(4),
+    fontFamily: FontFamily.medium,
+    fontSize: 13,
+    color: Palette.danger,
+    marginTop: -2,
+    marginLeft: 18,
   },
 });

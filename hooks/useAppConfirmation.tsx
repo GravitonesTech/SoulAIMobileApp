@@ -1,10 +1,11 @@
-import { Typography } from "@/constants/Typography";
+import { PillButton } from "@/components/soul";
+import { FontFamily, Palette, Radius } from "@/constants/theme";
 import { store } from "@/store";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { clearConfirmation, setConfirmation } from "@/store/slices/confirmationSlice";
 import { Feather } from "@expo/vector-icons";
 import React, { useCallback } from "react";
-import { Modal, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { Modal, StyleSheet, Text, View } from "react-native";
 
 let confirmationCallback: (() => void) | undefined;
 let cancelCallback: (() => void) | undefined;
@@ -19,45 +20,53 @@ export const AppConfirmation = () => {
     dispatch(clearConfirmation());
   }, [dispatch]);
 
-  const modeStyles = {
-    icon: "alert-triangle",
-    color: "#FF9800",
-    bg: "#FFF3E0",
-  } as const;
+  // Presentation only: destructive-sounding actions get the danger treatment.
+  const isDestructive = /delete|remove|log\s?out|sign\s?out/i.test(
+    `${confirmLabel ?? ""} ${title ?? ""}`,
+  );
 
   return (
-    <Modal transparent visible={visible} animationType="fade">
+    <Modal transparent visible={visible} animationType="fade" statusBarTranslucent>
       <View style={styles.overlay}>
-        <View style={styles.confirmationCard}>
-          <View style={[styles.iconContainer, { backgroundColor: modeStyles.bg }]}>
-            <Feather name={modeStyles.icon as any} size={40} color={modeStyles.color} />
+        <View style={styles.confirmationCard} accessibilityViewIsModal>
+          <View
+            style={[
+              styles.iconContainer,
+              isDestructive
+                ? { backgroundColor: Palette.sosBg, borderColor: Palette.sosBorder }
+                : null,
+            ]}
+          >
+            <Feather
+              name={isDestructive ? "alert-triangle" : "help-circle"}
+              size={28}
+              color={isDestructive ? Palette.sos : Palette.accent}
+            />
           </View>
-          <Text style={styles.title}>{title}</Text>
+          <Text style={styles.title} accessibilityRole="header">
+            {title}
+          </Text>
           <Text style={styles.message}>{message}</Text>
 
           <View style={styles.buttonContainer}>
-            <TouchableOpacity
-              style={[styles.button, styles.cancelButton]}
+            <PillButton
+              title={cancelLabel ?? "Cancel"}
+              variant="ghost"
+              style={styles.button}
               onPress={() => {
                 cancelCallback?.();
                 hideConfirmation();
               }}
-            >
-              <Text style={styles.cancelButtonText}>{cancelLabel}</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[
-                styles.button,
-                { backgroundColor: modeStyles.color },
-                { flex: 1, marginLeft: 12 },
-              ]}
+            />
+            <PillButton
+              title={confirmLabel ?? "Confirm"}
+              variant={isDestructive ? "danger" : "primary"}
+              style={styles.button}
               onPress={() => {
                 confirmationCallback?.();
                 hideConfirmation();
               }}
-            >
-              <Text style={styles.buttonText}>{confirmLabel}</Text>
-            </TouchableOpacity>
+            />
           </View>
         </View>
       </View>
@@ -117,45 +126,47 @@ export const useAppConfirmation = () => {
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: "rgba(0, 0, 0, 0.5)",
+    backgroundColor: "rgba(0, 0, 0, 0.72)",
     justifyContent: "center",
     alignItems: "center",
     padding: 20,
   },
   confirmationCard: {
     width: "100%",
-    maxWidth: 340,
-    backgroundColor: "#FFFFFF",
-    borderRadius: 24,
+    maxWidth: 360,
+    backgroundColor: Palette.surface,
+    borderWidth: 1,
+    borderColor: Palette.borderStrong,
+    borderRadius: Radius.lg,
     padding: 24,
     alignItems: "center",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.1,
-    shadowRadius: 20,
-    elevation: 10,
   },
   iconContainer: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    backgroundColor: Palette.surfaceRaised,
+    borderWidth: 1,
+    borderColor: Palette.border,
     justifyContent: "center",
     alignItems: "center",
-    marginBottom: 20,
+    marginBottom: 18,
   },
   title: {
-    fontFamily: Typography.fonts.medium,
-    fontSize: 22,
-    color: "#111111",
+    fontFamily: FontFamily.regular,
+    fontSize: 24,
+    lineHeight: 30,
+    letterSpacing: -0.3,
+    color: Palette.text,
     textAlign: "center",
-    marginBottom: 12,
+    marginBottom: 8,
   },
   message: {
-    fontFamily: Typography.fonts.regular,
-    fontSize: 16,
-    color: "#666666",
+    fontFamily: FontFamily.regular,
+    fontSize: 15,
+    color: Palette.textMuted,
     textAlign: "center",
-    lineHeight: 22,
+    lineHeight: 21,
     marginBottom: 24,
   },
   buttonContainer: {
@@ -165,22 +176,6 @@ const styles = StyleSheet.create({
   },
   button: {
     flex: 1,
-    height: 56,
-    borderRadius: 16,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  cancelButton: {
-    backgroundColor: "#F5F5F5",
-  },
-  cancelButtonText: {
-    fontFamily: Typography.fonts.medium,
-    fontSize: 16,
-    color: "#666666",
-  },
-  buttonText: {
-    fontFamily: Typography.fonts.medium,
-    fontSize: 16,
-    color: "#FFFFFF",
+    paddingHorizontal: 12,
   },
 });

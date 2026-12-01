@@ -1,5 +1,5 @@
-import { Typography } from "@/constants/Typography";
-import { normalize } from "@/utils/responsive";
+import { FontFamily, Palette, Radius } from "@/constants/theme";
+import { Feather } from "@expo/vector-icons";
 import React from "react";
 import { ActivityIndicator, ScrollView, StyleSheet, Text, TouchableOpacity } from "react-native";
 
@@ -30,11 +30,15 @@ export const ChatQuickActions = ({
         onPress={onSoundHealingPress}
         activeOpacity={0.7}
         disabled={disabled || isSoundHealingLoading}
+        accessibilityRole="button"
       >
         {isSoundHealingLoading ? (
-          <ActivityIndicator size="small" color="#3C61DD" />
+          <ActivityIndicator size="small" color={Palette.accentFg} />
         ) : (
-          <Text style={styles.buttonText}>Sound Healing</Text>
+          <>
+            <Feather name="music" size={15} color={Palette.accentFg} />
+            <Text style={styles.buttonText}>Sound Healing</Text>
+          </>
         )}
       </TouchableOpacity>
 
@@ -43,7 +47,9 @@ export const ChatQuickActions = ({
         onPress={onBreathingPress}
         activeOpacity={0.7}
         disabled={disabled || isSoundHealingLoading}
+        accessibilityRole="button"
       >
+        <Feather name="wind" size={15} color={Palette.accentFg} />
         <Text style={styles.buttonText}>Breathing Exercise</Text>
       </TouchableOpacity>
       <TouchableOpacity
@@ -51,7 +57,9 @@ export const ChatQuickActions = ({
         onPress={onTherapistPress}
         activeOpacity={0.7}
         disabled={disabled || isSoundHealingLoading}
+        accessibilityRole="button"
       >
+        <Feather name="user" size={15} color={Palette.accentFg} />
         <Text style={styles.buttonText}>Human Therapist</Text>
       </TouchableOpacity>
     </ScrollView>
@@ -60,34 +68,35 @@ export const ChatQuickActions = ({
 
 const styles = StyleSheet.create({
   container: {
-    maxHeight: normalize(44),
-    marginBottom: normalize(6),
+    flexGrow: 0,
+    marginBottom: 8,
   },
   scrollContent: {
     flexDirection: "row",
     alignItems: "center",
-    gap: normalize(12),
-    paddingHorizontal: normalize(16),
+    gap: 8,
+    paddingHorizontal: 16,
   },
   button: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#EAF2FD", // Soft matching background
-    borderWidth: 1.2,
-    borderColor: "#3C61DD", // Border brand blue
-    paddingVertical: normalize(6),
-    paddingHorizontal: normalize(16),
-    borderRadius: normalize(20),
-    minHeight: normalize(34),
+    gap: 6,
+    backgroundColor: Palette.surface,
+    borderWidth: 1,
+    borderColor: Palette.borderStrong,
+    paddingHorizontal: 16,
+    borderRadius: Radius.pill,
+    height: 40,
+    minWidth: 44,
   },
   buttonDisabled: {
-    opacity: 0.6,
+    opacity: 0.5,
   },
   buttonText: {
-    fontFamily: Typography.fonts.bold,
-    fontSize: normalize(12),
-    color: "#3C61DD",
+    fontFamily: FontFamily.semibold,
+    fontSize: 14,
+    color: Palette.textSoft,
     textAlign: "center",
   },
 });

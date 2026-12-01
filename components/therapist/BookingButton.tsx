@@ -1,8 +1,8 @@
-import { Typography } from "@/constants/Typography";
-import { hp, moderateScale, normalize, wp } from "@/utils/responsive";
-import { Feather } from "@expo/vector-icons";
+import { PillButton } from "@/components/soul";
+import { Palette } from "@/constants/theme";
 import React from "react";
-import { StyleSheet, Text, TouchableOpacity } from "react-native";
+import { StyleSheet, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 interface BookingButtonProps {
   text?: string;
@@ -10,39 +10,27 @@ interface BookingButtonProps {
 }
 
 export const BookingButton = ({ text = "Book Session", onPress }: BookingButtonProps) => {
+  const insets = useSafeAreaInsets();
   return (
-    <TouchableOpacity style={styles.floatingButton} activeOpacity={0.85} onPress={onPress}>
-      <Feather name="plus-circle" size={normalize(20)} color="#FFF" style={styles.buttonIcon} />
-      <Text style={styles.floatingButtonText}>{text}</Text>
-    </TouchableOpacity>
+    <View
+      pointerEvents="box-none"
+      style={[styles.bar, { paddingBottom: Math.max(insets.bottom, 16) + 4 }]}
+    >
+      <PillButton title={text} icon="calendar" size="lg" fullWidth onPress={onPress} />
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
-  floatingButton: {
+  bar: {
     position: "absolute",
-    bottom: hp(4),
-    right: wp(5),
-    backgroundColor: "#3C61DD",
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    paddingVertical: moderateScale(12),
-    paddingHorizontal: moderateScale(20),
-    borderRadius: normalize(30),
-    shadowColor: "#3C61DD",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 5,
-    gap: moderateScale(8),
-  },
-  buttonIcon: {
-    marginRight: moderateScale(2),
-  },
-  floatingButtonText: {
-    fontFamily: Typography.fonts.bold,
-    fontSize: normalize(16),
-    color: "#FFF",
+    left: 0,
+    right: 0,
+    bottom: 0,
+    paddingHorizontal: 20,
+    paddingTop: 12,
+    backgroundColor: Palette.black,
+    borderTopWidth: 1,
+    borderTopColor: Palette.border,
   },
 });

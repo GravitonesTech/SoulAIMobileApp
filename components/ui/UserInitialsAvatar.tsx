@@ -43,11 +43,11 @@ const styles = StyleSheet.create({
     borderRadius: normalize(16),
     justifyContent: "center",
     alignItems: "center",
-    backgroundColor: "#3C61DD",
+    backgroundColor: "#243100",
   },
   initialsText: {
     fontFamily: Typography.fonts.bold,
-    color: "#FFFFFF",
+    color: "#DBEF90",
     textAlign: "center",
     textAlignVertical: "center",
   },

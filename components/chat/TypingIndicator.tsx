@@ -1,4 +1,5 @@
-import { normalize } from "@/utils/responsive";
+import { LogoMark } from "@/components/soul";
+import { Palette } from "@/constants/theme";
 import React, { useEffect, useRef } from "react";
 import { Animated, StyleSheet, View } from "react-native";
 
@@ -65,6 +66,9 @@ export const TypingIndicator = () => {
 
   return (
     <View style={[styles.bubbleRow, styles.bubbleRowLeft]}>
+      <View style={styles.avatar}>
+        <LogoMark size={16} color={Palette.accentFg} />
+      </View>
       <View style={[styles.bubble, styles.assistantBubble, styles.typingBubble]}>
         <View style={styles.typingContainer}>
           <Animated.View style={[styles.typingDot, getStyle(dot1)]} />
@@ -79,44 +83,52 @@ export const TypingIndicator = () => {
 const styles = StyleSheet.create({
   bubbleRow: {
     flexDirection: "row",
-    marginBottom: normalize(10),
+    marginBottom: 12,
   },
   bubbleRowLeft: {
     justifyContent: "flex-start",
+    alignItems: "flex-end",
+    gap: 8,
+  },
+  avatar: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: Palette.surface,
+    borderWidth: 1,
+    borderColor: Palette.border,
+    alignItems: "center",
+    justifyContent: "center",
   },
   bubble: {
-    maxWidth: "86%",
-    paddingHorizontal: normalize(14),
-    paddingVertical: normalize(12),
-    borderRadius: normalize(14),
+    maxWidth: "82%",
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderRadius: 22,
   },
   assistantBubble: {
-    backgroundColor: "#FFFFFF",
-    borderTopLeftRadius: normalize(6),
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 10,
-    elevation: 2,
+    backgroundColor: Palette.surface,
+    borderWidth: 1,
+    borderColor: Palette.border,
+    borderBottomLeftRadius: 8,
   },
   typingBubble: {
-    paddingHorizontal: normalize(16),
-    paddingVertical: normalize(12),
-    minWidth: normalize(56),
+    paddingHorizontal: 18,
+    paddingVertical: 14,
+    minWidth: 60,
     alignSelf: "flex-start",
-    marginBottom: normalize(10),
   },
   typingContainer: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: normalize(4),
-    height: normalize(14),
+    gap: 5,
+    height: 14,
   },
   typingDot: {
-    width: normalize(7),
-    height: normalize(7),
-    borderRadius: normalize(3.5),
-    backgroundColor: "#3C61DD",
+    width: 7,
+    height: 7,
+    borderRadius: 3.5,
+    backgroundColor: Palette.accent,
   },
 });

@@ -1,12 +1,12 @@
 import { AppButton } from "@/components/ui/AppButton";
+import { TopGlow } from "@/components/soul";
 import { OtpInput } from "@/components/ui/OtpInput";
 import { ENDPOINTS } from "@/constants/endpoints";
-import { Colors } from "@/constants/theme";
+import { Palette } from "@/constants/theme";
 import { Typography } from "@/constants/Typography";
 import { apiClient } from "@/utils/api";
 import { toast } from "@/utils/toast";
 import { useResendOtpCooldown } from "@/hooks/useResendOtpCooldown";
-import { LinearGradient } from "expo-linear-gradient";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import {
@@ -72,7 +72,7 @@ export default function EmailVerifyScreen() {
         dispatch(setCredentials({ user }));
         AuthService.navigateToCorrectScreen(user);
       } else {
-        router.replace("/onboarding_one");
+        router.replace("/welcome");
       }
     } else {
       toast.error("Error", result.message || "Failed to verify OTP.");
@@ -82,7 +82,8 @@ export default function EmailVerifyScreen() {
   };
 
   return (
-    <LinearGradient colors={[Colors.gradient.start, Colors.gradient.end]} style={styles.container}>
+    <View style={styles.container}>
+      <TopGlow />
       <SafeAreaView style={styles.safeArea}>
         <KeyboardAvoidingView
           style={{ flex: 1 }}
@@ -109,7 +110,7 @@ export default function EmailVerifyScreen() {
                 style={styles.verifyBtnMargin}
                 onPress={handleVerify}
                 disabled={isLoading}
-                icon={isLoading ? <ActivityIndicator color="#FFF" /> : undefined}
+                icon={isLoading ? <ActivityIndicator color={Palette.ink} /> : undefined}
               />
             </View>
 
@@ -121,9 +122,17 @@ export default function EmailVerifyScreen() {
               disabled={isResendDisabled}
             >
               {isResending ? (
-                <ActivityIndicator size="small" color="#FFFFFF" style={{ marginTop: hp(0.5) }} />
+                <ActivityIndicator
+                  size="small"
+                  color={Palette.accentFg}
+                  style={{ marginTop: hp(0.5) }}
+                />
               ) : (
-                <Text style={styles.resendText}>{resendLabel}</Text>
+                <Text
+                  style={[styles.resendText, isResendDisabled && { color: Palette.textSubtle }]}
+                >
+                  {resendLabel}
+                </Text>
               )}
             </TouchableOpacity>
 
@@ -136,13 +145,14 @@ export default function EmailVerifyScreen() {
           </View>
         </KeyboardAvoidingView>
       </SafeAreaView>
-    </LinearGradient>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    backgroundColor: Palette.black,
   },
   centerContainer: {
     flex: 1,
@@ -158,25 +168,27 @@ const styles = StyleSheet.create({
     marginBottom: hp(5),
   },
   titleText: {
-    fontFamily: Typography.fonts.regular,
-    fontSize: normalize(Typography.sizes.title),
-    color: "#FFFFFF",
     marginBottom: hp(1),
+    fontFamily: Typography.fonts.regular,
+    fontSize: normalize(32),
+    lineHeight: normalize(38),
+    letterSpacing: -0.5,
+    color: Palette.text,
+    textAlign: "center",
   },
   subtitleText: {
-    fontFamily: Typography.fonts.medium,
-    fontSize: normalize(Typography.sizes.subtitle),
-    color: "#FFFFFF",
-    opacity: 0.6,
-    textAlign: "center",
     marginBottom: hp(5),
+    fontFamily: Typography.fonts.regular,
+    fontSize: normalize(16),
+    lineHeight: normalize(22),
+    color: Palette.textMuted,
+    textAlign: "center",
   },
   emailLabel: {
-    fontFamily: Typography.fonts.regular,
-    fontSize: normalize(14),
-    color: "#FFFFFF",
-    opacity: 0.7,
     marginBottom: hp(2.5),
+    fontFamily: Typography.fonts.medium,
+    fontSize: normalize(15),
+    color: Palette.textSoft,
   },
   formContainer: {
     width: "100%",
@@ -190,18 +202,19 @@ const styles = StyleSheet.create({
     marginTop: hp(1),
   },
   resendText: {
-    fontFamily: Typography.fonts.medium,
-    fontSize: normalize(12),
-    color: "#FFFFFF",
-    opacity: 0.6,
+    fontFamily: Typography.fonts.semibold,
+    fontSize: normalize(15),
+    color: Palette.accentFg,
+    paddingVertical: normalize(12),
   },
   bottomLinkContainer: {
     marginTop: hp(4),
     alignItems: "center",
   },
   bottomLinkText: {
-    fontFamily: Typography.fonts.medium,
-    fontSize: normalize(16),
-    color: "#FFFFFF",
+    fontFamily: Typography.fonts.semibold,
+    fontSize: normalize(15),
+    color: Palette.accentFg,
+    paddingVertical: normalize(12),
   },
 });

@@ -1,7 +1,6 @@
 import React from "react";
 import { Image, StyleSheet, Text, View } from "react-native";
-import { Typography } from "@/constants/Typography";
-import { hp, moderateScale, normalize } from "@/utils/responsive";
+import { FontFamily, Palette } from "@/constants/theme";
 import { UserInitialsAvatar } from "@/components/ui/UserInitialsAvatar";
 
 interface Review {
@@ -26,7 +25,7 @@ export const ReviewsList = ({ reviews }: ReviewsListProps) => {
               {rev.photo ? (
                 <Image source={{ uri: rev.photo }} style={styles.reviewAvatar} />
               ) : (
-                <UserInitialsAvatar name={rev.author} textSize={normalize(16)} />
+                <UserInitialsAvatar name={rev.author} textSize={15} style={{ borderRadius: 20 }} />
               )}
             </View>
             <View style={styles.reviewMeta}>
@@ -46,9 +45,9 @@ export const ReviewsList = ({ reviews }: ReviewsListProps) => {
 const styles = StyleSheet.create({
   reviewsList: {
     borderTopWidth: 1,
-    borderTopColor: "rgba(0,0,0,0.05)",
-    paddingTop: hp(2),
-    gap: hp(2),
+    borderTopColor: Palette.border,
+    paddingTop: 18,
+    gap: 18,
   },
   reviewItem: {
     backgroundColor: "transparent",
@@ -56,14 +55,14 @@ const styles = StyleSheet.create({
   reviewHeader: {
     flexDirection: "row",
     alignItems: "center",
-    gap: moderateScale(12),
-    marginBottom: hp(1),
+    gap: 12,
+    marginBottom: 8,
   },
   reviewAvatarContainer: {
-    width: moderateScale(36),
-    height: moderateScale(36),
-    borderRadius: normalize(18),
-    backgroundColor: "#D1E5FF",
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: Palette.surfaceRaised,
     overflow: "hidden",
   },
   reviewAvatar: {
@@ -74,25 +73,25 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   reviewAuthor: {
-    fontFamily: Typography.fonts.bold,
-    fontSize: normalize(13),
-    color: "#000",
+    fontFamily: FontFamily.semibold,
+    fontSize: 14,
+    color: Palette.text,
   },
   reviewTime: {
-    fontFamily: Typography.fonts.regular,
-    fontSize: normalize(11),
-    color: "#8A8A8E",
-    marginTop: hp(0.2),
+    fontFamily: FontFamily.regular,
+    fontSize: 12,
+    color: Palette.textSubtle,
+    marginTop: 2,
   },
   reviewRatingHighlight: {
-    fontFamily: Typography.fonts.medium,
-    color: "#3C61DD",
+    fontFamily: FontFamily.semibold,
+    color: Palette.accentFg,
   },
   reviewContent: {
-    fontFamily: Typography.fonts.regular,
-    fontSize: normalize(13),
-    lineHeight: normalize(18),
-    color: "#333",
-    paddingLeft: moderateScale(48),
+    fontFamily: FontFamily.regular,
+    fontSize: 14,
+    lineHeight: 20,
+    color: Palette.textSoft,
+    paddingLeft: 52,
   },
 });

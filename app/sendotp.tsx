@@ -1,12 +1,12 @@
 import { AppButton } from "@/components/ui/AppButton";
+import { LogoFull, TopGlow } from "@/components/soul";
 import { AppInput } from "@/components/ui/AppInput";
 import { EntryAnimations } from "@/constants/Animations";
-import { Colors } from "@/constants/theme";
+import { Palette } from "@/constants/theme";
 import { Typography } from "@/constants/Typography";
 import { useFadeTransition } from "@/hooks/useFadeTransition";
 import { hp, moderateScale, normalize } from "@/utils/responsive";
 import { toast } from "@/utils/toast";
-import { LinearGradient } from "expo-linear-gradient";
 import { useState } from "react";
 import {
   KeyboardAvoidingView,
@@ -15,6 +15,7 @@ import {
   StyleSheet,
   Text,
   TouchableOpacity,
+  View,
 } from "react-native";
 import Animated from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -43,7 +44,8 @@ export default function LoginScreen() {
   };
 
   return (
-    <LinearGradient colors={[Colors.gradient.start, Colors.gradient.end]} style={styles.container}>
+    <View style={styles.container}>
+      <TopGlow />
       <Animated.View style={[{ flex: 1 }, animatedStyle]}>
         <SafeAreaView style={styles.safeArea}>
           <KeyboardAvoidingView
@@ -53,7 +55,7 @@ export default function LoginScreen() {
             <ScrollView contentContainerStyle={styles.scrollContainer} bounces={false}>
               {/* Header */}
               <Animated.View entering={EntryAnimations.header} style={styles.header}>
-                <Text style={styles.titleText}>Soul AI</Text>
+                <LogoFull width={normalize(78)} style={styles.brandRow} />
                 <Text style={styles.subtitleText}>Log in to your Soul AI account</Text>
               </Animated.View>
 
@@ -85,13 +87,20 @@ export default function LoginScreen() {
           </KeyboardAvoidingView>
         </SafeAreaView>
       </Animated.View>
-    </LinearGradient>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  brandRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: normalize(10),
+    marginBottom: hp(1.5),
+  },
   container: {
     flex: 1,
+    backgroundColor: Palette.black,
   },
   scrollContainer: {
     flexGrow: 1,
@@ -109,16 +118,20 @@ const styles = StyleSheet.create({
     marginBottom: hp(12.5),
   },
   titleText: {
-    fontFamily: Typography.fonts.regular,
-    fontSize: normalize(Typography.sizes.title),
-    color: "#FFFFFF",
     marginBottom: hp(1),
+    fontFamily: Typography.fonts.regular,
+    fontSize: normalize(32),
+    lineHeight: normalize(38),
+    letterSpacing: -0.5,
+    color: Palette.text,
+    textAlign: "center",
   },
   subtitleText: {
-    fontFamily: Typography.fonts.medium,
-    fontSize: normalize(Typography.sizes.subtitle),
-    color: "#FFFFFF",
-    opacity: 0.6,
+    fontFamily: Typography.fonts.regular,
+    fontSize: normalize(16),
+    lineHeight: normalize(22),
+    color: Palette.textMuted,
+    textAlign: "center",
   },
   formContainer: {
     width: "100%",
@@ -135,8 +148,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   bottomLinkText: {
-    fontFamily: Typography.fonts.bold,
-    fontSize: normalize(14),
-    color: "#FFFFFF",
+    fontFamily: Typography.fonts.semibold,
+    fontSize: normalize(15),
+    color: Palette.accentFg,
+    paddingVertical: normalize(12),
   },
 });

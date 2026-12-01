@@ -1,10 +1,11 @@
 import { SocialButtons } from "@/components/auth/SocialButtons";
+import { TopGlow } from "@/components/soul";
 import { AppButton } from "@/components/ui/AppButton";
 import { AppInput } from "@/components/ui/AppInput";
 import { PasswordRequirements } from "@/components/auth/PasswordRequirements";
 import { EntryAnimations } from "@/constants/Animations";
 import { ENDPOINTS } from "@/constants/endpoints";
-import { Colors } from "@/constants/theme";
+import { Palette } from "@/constants/theme";
 import { Typography } from "@/constants/Typography";
 import { useFadeTransition } from "@/hooks/useFadeTransition";
 import { apiClient } from "@/utils/api";
@@ -12,7 +13,6 @@ import { hp, moderateScale, normalize } from "@/utils/responsive";
 import { toast } from "@/utils/toast";
 import { validatePassword } from "@/utils/validation";
 import { Feather } from "@expo/vector-icons";
-import { LinearGradient } from "expo-linear-gradient";
 import { useState } from "react";
 import {
   ActivityIndicator,
@@ -22,6 +22,7 @@ import {
   StyleSheet,
   Text,
   TouchableOpacity,
+  View,
 } from "react-native";
 import Animated from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -78,7 +79,8 @@ export default function SignupScreen() {
   };
 
   return (
-    <LinearGradient colors={[Colors.gradient.start, Colors.gradient.end]} style={styles.container}>
+    <View style={styles.container}>
+      <TopGlow />
       <Animated.View style={[{ flex: 1 }, animatedStyle]}>
         <SafeAreaView style={styles.safeArea}>
           <KeyboardAvoidingView
@@ -114,11 +116,11 @@ export default function SignupScreen() {
                   onBlur={() => setIsPasswordFocused(false)}
                   style={styles.inputMargin}
                   rightIcon={
-                    <TouchableOpacity onPress={() => setShowPassword(!showPassword)}>
+                    <TouchableOpacity hitSlop={12} onPress={() => setShowPassword(!showPassword)}>
                       <Feather
                         name={showPassword ? "eye" : "eye-off"}
                         size={normalize(20)}
-                        color="#555555"
+                        color={Palette.textMuted}
                       />
                     </TouchableOpacity>
                   }
@@ -134,11 +136,14 @@ export default function SignupScreen() {
                   onChangeText={setConfirmPassword}
                   style={styles.inputMargin}
                   rightIcon={
-                    <TouchableOpacity onPress={() => setShowConfirmPassword(!showConfirmPassword)}>
+                    <TouchableOpacity
+                      hitSlop={12}
+                      onPress={() => setShowConfirmPassword(!showConfirmPassword)}
+                    >
                       <Feather
                         name={showConfirmPassword ? "eye" : "eye-off"}
                         size={normalize(20)}
-                        color="#555555"
+                        color={Palette.textMuted}
                       />
                     </TouchableOpacity>
                   }
@@ -149,7 +154,7 @@ export default function SignupScreen() {
                   style={styles.signInBtnMargin}
                   onPress={handleSendOtp}
                   disabled={isLoading}
-                  icon={isLoading ? <ActivityIndicator color="#FFF" /> : undefined}
+                  icon={isLoading ? <ActivityIndicator color={Palette.ink} /> : undefined}
                 />
               </Animated.View>
 
@@ -182,13 +187,14 @@ export default function SignupScreen() {
           </KeyboardAvoidingView>
         </SafeAreaView>
       </Animated.View>
-    </LinearGradient>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    backgroundColor: Palette.black,
   },
   scrollContainer: {
     flexGrow: 1,
@@ -205,16 +211,20 @@ const styles = StyleSheet.create({
     marginBottom: hp(7),
   },
   titleText: {
-    fontFamily: Typography.fonts.regular,
-    fontSize: Typography.sizes.title,
-    color: "#FFFFFF",
     marginBottom: hp(1),
+    fontFamily: Typography.fonts.regular,
+    fontSize: normalize(32),
+    lineHeight: normalize(38),
+    letterSpacing: -0.5,
+    color: Palette.text,
+    textAlign: "center",
   },
   subtitleText: {
-    fontFamily: Typography.fonts.medium,
-    fontSize: Typography.sizes.subtitle,
-    color: "#FFFFFF",
-    opacity: 0.6,
+    fontFamily: Typography.fonts.regular,
+    fontSize: normalize(16),
+    lineHeight: normalize(22),
+    color: Palette.textMuted,
+    textAlign: "center",
   },
   formContainer: {
     width: "100%",
@@ -233,9 +243,8 @@ const styles = StyleSheet.create({
   },
   dividerText: {
     fontFamily: Typography.fonts.medium,
-    fontSize: normalize(12),
-    color: "#DBE7FB",
-    opacity: 0.6,
+    fontSize: normalize(13),
+    color: Palette.textSubtle,
   },
   socialContainer: {
     width: "100%",
@@ -246,8 +255,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   bottomLinkText: {
-    fontFamily: Typography.fonts.regular,
-    fontSize: normalize(14),
-    color: "#FFFFFF",
+    fontFamily: Typography.fonts.semibold,
+    fontSize: normalize(15),
+    color: Palette.accentFg,
+    paddingVertical: normalize(12),
   },
 });

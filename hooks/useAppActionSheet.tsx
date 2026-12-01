@@ -10,7 +10,7 @@ import {
   Dimensions,
 } from "react-native";
 import { Feather } from "@expo/vector-icons";
-import { Typography } from "@/constants/Typography";
+import { FontFamily, Palette, Radius } from "@/constants/theme";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import {
   clearActionSheet,
@@ -74,7 +74,8 @@ export const AppActionSheet = () => {
             {options.map((option, index) => (
               <TouchableOpacity
                 key={index}
-                style={styles.option}
+                style={[styles.option, index === options.length - 1 && styles.optionLast]}
+                accessibilityRole="button"
                 onPress={() => {
                   hideActionSheet();
                   // Small delay to ensure modal is closing or closed before trigger
@@ -87,19 +88,26 @@ export const AppActionSheet = () => {
                   <Feather
                     name={option.icon as any}
                     size={20}
-                    color={option.variant === "danger" ? "#FF3B30" : "#111111"}
+                    color={option.variant === "danger" ? Palette.danger : Palette.textSoft}
                   />
                   <Text
-                    style={[styles.optionText, option.variant === "danger" && { color: "#FF3B30" }]}
+                    style={[
+                      styles.optionText,
+                      option.variant === "danger" && { color: Palette.danger },
+                    ]}
                   >
                     {option.label}
                   </Text>
                 </View>
-                <Feather name="chevron-right" size={18} color="#C7C7CC" />
+                <Feather name="chevron-right" size={18} color={Palette.textSubtle} />
               </TouchableOpacity>
             ))}
           </View>
-          <TouchableOpacity style={styles.cancelButton} onPress={hideActionSheet}>
+          <TouchableOpacity
+            style={styles.cancelButton}
+            onPress={hideActionSheet}
+            accessibilityRole="button"
+          >
             <Text style={styles.cancelText}>Cancel</Text>
           </TouchableOpacity>
         </Animated.View>
@@ -141,12 +149,15 @@ const styles = StyleSheet.create({
   },
   backdropBackground: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: "rgba(0, 0, 0, 0.4)",
+    backgroundColor: "rgba(0, 0, 0, 0.7)",
   },
   sheet: {
-    backgroundColor: "#FFFFFF",
-    borderTopLeftRadius: 32,
-    borderTopRightRadius: 32,
+    backgroundColor: Palette.surface,
+    borderTopLeftRadius: Radius.xl,
+    borderTopRightRadius: Radius.xl,
+    borderWidth: 1,
+    borderBottomWidth: 0,
+    borderColor: Palette.borderStrong,
     paddingBottom: 40,
     paddingTop: 12,
     paddingHorizontal: 20,
@@ -155,32 +166,39 @@ const styles = StyleSheet.create({
   indicator: {
     width: 40,
     height: 5,
-    backgroundColor: "#E5E5EA",
+    backgroundColor: Palette.borderStrong,
     borderRadius: 3,
     alignSelf: "center",
     marginBottom: 20,
   },
   title: {
-    fontFamily: Typography.fonts.medium,
-    fontSize: 18,
-    color: "#111111",
+    fontFamily: FontFamily.regular,
+    fontSize: 22,
+    lineHeight: 28,
+    color: Palette.text,
     textAlign: "center",
     marginBottom: 20,
   },
   optionsContainer: {
-    backgroundColor: "#F9F9F9",
-    borderRadius: 20,
+    backgroundColor: Palette.surfaceRaised,
+    borderWidth: 1,
+    borderColor: Palette.border,
+    borderRadius: Radius.md,
     overflow: "hidden",
-    marginBottom: 16,
+    marginBottom: 12,
   },
   option: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingVertical: 18,
+    minHeight: 56,
+    paddingVertical: 16,
     paddingHorizontal: 20,
     borderBottomWidth: 1,
-    borderBottomColor: "#F2F2F2",
+    borderBottomColor: Palette.border,
+  },
+  optionLast: {
+    borderBottomWidth: 0,
   },
   optionContent: {
     flexDirection: "row",
@@ -188,20 +206,22 @@ const styles = StyleSheet.create({
     gap: 16,
   },
   optionText: {
-    fontFamily: Typography.fonts.medium,
+    fontFamily: FontFamily.medium,
     fontSize: 16,
-    color: "#111111",
+    color: Palette.text,
   },
   cancelButton: {
-    height: 56,
-    borderRadius: 20,
-    backgroundColor: "#F9F9F9",
+    height: 52,
+    borderRadius: Radius.pill,
+    backgroundColor: Palette.surface,
+    borderWidth: 1,
+    borderColor: Palette.borderStrong,
     justifyContent: "center",
     alignItems: "center",
   },
   cancelText: {
-    fontFamily: Typography.fonts.medium,
+    fontFamily: FontFamily.semibold,
     fontSize: 16,
-    color: "#3C61DD",
+    color: Palette.text,
   },
 });

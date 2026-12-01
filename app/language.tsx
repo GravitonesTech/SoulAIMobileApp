@@ -1,12 +1,13 @@
 import { EntryAnimations } from "@/constants/Animations";
+import { TopGlow } from "@/components/soul";
 import { AppButton } from "@/components/ui/AppButton";
+import { Palette } from "@/constants/theme";
 import { ProgressHeader } from "@/components/ui/ProgressHeader";
 import { LANGUAGES } from "@/constants/StaticData";
 import { Typography } from "@/constants/Typography";
 import { hp, moderateScale, normalize } from "@/utils/responsive";
 import { toast } from "@/utils/toast";
 import { useFadeTransition } from "@/hooks/useFadeTransition";
-import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import { BackHandler, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
@@ -19,12 +20,8 @@ export default function LanguageScreen() {
   const { animatedStyle, navigateWithFade } = useFadeTransition(200);
 
   return (
-    <LinearGradient
-      colors={["#FFFFFF", "#E2F4FF"]}
-      start={{ x: 0.1, y: 0.1 }}
-      end={{ x: 1, y: 1 }}
-      style={styles.container}
-    >
+    <View style={styles.container}>
+      <TopGlow height={280} />
       <Animated.View style={[{ flex: 1 }, animatedStyle]}>
         <SafeAreaView style={styles.safeArea}>
           <ProgressHeader progress="13%" onBack={() => BackHandler.exitApp()} />
@@ -44,14 +41,14 @@ export default function LanguageScreen() {
                   return (
                     <TouchableOpacity
                       key={lang}
-                      activeOpacity={0.7}
+                      activeOpacity={0.8}
                       onPress={() => setSelectedLanguage(lang)}
                       style={[styles.languageOption, isSelected && styles.languageOptionSelected]}
                     >
                       <Text
                         style={[
                           styles.languageText,
-                          { color: "#8A8A8E" }, // In mockup all options look gray, selected has blue border
+                          { color: isSelected ? Palette.accentInk : Palette.text },
                         ]}
                       >
                         {lang}
@@ -80,13 +77,14 @@ export default function LanguageScreen() {
           </ScrollView>
         </SafeAreaView>
       </Animated.View>
-    </LinearGradient>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    backgroundColor: Palette.black,
   },
   safeArea: {
     flex: 1,
@@ -101,17 +99,20 @@ const styles = StyleSheet.create({
     marginBottom: hp(5),
   },
   titleText: {
-    fontFamily: Typography.fonts.regular,
-    fontSize: Typography.sizes.title,
-    color: "#111111",
     textAlign: "center",
     marginBottom: hp(1.5),
+    fontFamily: Typography.fonts.regular,
+    fontSize: normalize(32),
+    lineHeight: normalize(38),
+    letterSpacing: -0.5,
+    color: Palette.text,
   },
   subtitleText: {
-    fontFamily: Typography.fonts.regular,
-    fontSize: Typography.sizes.subtitle,
-    color: "#8A8A8E",
     textAlign: "center",
+    fontFamily: Typography.fonts.regular,
+    fontSize: normalize(16),
+    lineHeight: normalize(22),
+    color: Palette.textMuted,
   },
   optionsContainer: {
     width: "100%",
@@ -119,21 +120,21 @@ const styles = StyleSheet.create({
   },
   languageOption: {
     width: "100%",
-    height: moderateScale(60), // slightly taller than standard input based on visual weight
-    backgroundColor: "rgba(255, 255, 255, 0.8)",
+    minHeight: 56,
+    backgroundColor: Palette.surface,
     borderWidth: 1,
-    borderColor: "rgba(255, 255, 255, 0.65)",
-    borderRadius: normalize(8),
+    borderColor: Palette.borderStrong,
+    borderRadius: 999,
     justifyContent: "center",
-    paddingHorizontal: moderateScale(16),
-    marginBottom: hp(1.5),
+    paddingHorizontal: moderateScale(22),
+    marginBottom: hp(1.2),
   },
   languageOptionSelected: {
-    borderColor: "#3C61DD", // Blue border for selected state
-    borderWidth: 1.5,
+    backgroundColor: Palette.accent,
+    borderColor: Palette.accent,
   },
   languageText: {
-    fontFamily: Typography.fonts.regular,
+    fontFamily: Typography.fonts.medium,
     fontSize: normalize(16),
   },
   nextButton: {

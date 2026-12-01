@@ -10,8 +10,7 @@ import {
   View,
 } from "react-native";
 import { Feather } from "@expo/vector-icons";
-import { hp, moderateScale, normalize } from "@/utils/responsive";
-import { Typography } from "@/constants/Typography";
+import { FontFamily, Palette, Radius } from "@/constants/theme";
 import { toast } from "@/utils/toast";
 import { apiClient } from "@/utils/api";
 import { ENDPOINTS } from "@/constants/endpoints";
@@ -127,10 +126,11 @@ export const CreateGroup: React.FC<CreateGroupProps> = ({ currentUser, onGroupCr
     <View style={styles.formContainer}>
       <Text style={styles.sectionTitle}>Group Name</Text>
       <View style={styles.inputContainer}>
-        <Feather name="edit-2" size={normalize(18)} color="#A0A0A0" style={styles.inputIcon} />
+        <Feather name="edit-2" size={18} color={Palette.textMuted} style={styles.inputIcon} />
         <TextInput
           placeholder="Enter group name"
-          placeholderTextColor="#A0A0A0"
+          placeholderTextColor={Palette.textSubtle}
+          selectionColor={Palette.accent}
           style={styles.textInput}
           value={groupName}
           onChangeText={setGroupName}
@@ -143,10 +143,11 @@ export const CreateGroup: React.FC<CreateGroupProps> = ({ currentUser, onGroupCr
           <Text style={styles.sectionTitle}>Add Member</Text>
           <View style={styles.searchSection}>
             <View style={styles.searchBar}>
-              <Feather name="mail" size={normalize(18)} color="#A0A0A0" />
+              <Feather name="mail" size={18} color={Palette.textMuted} />
               <TextInput
                 placeholder="Enter member's email address"
-                placeholderTextColor="#A0A0A0"
+                placeholderTextColor={Palette.textSubtle}
+                selectionColor={Palette.accent}
                 style={styles.searchInput}
                 value={email}
                 onChangeText={setEmail}
@@ -157,8 +158,13 @@ export const CreateGroup: React.FC<CreateGroupProps> = ({ currentUser, onGroupCr
                 onSubmitEditing={handleSearch}
               />
               {email.length > 0 && (
-                <TouchableOpacity onPress={() => setEmail("")}>
-                  <Feather name="x" size={normalize(18)} color="#A0A0A0" />
+                <TouchableOpacity
+                  onPress={() => setEmail("")}
+                  hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+                  accessibilityRole="button"
+                  accessibilityLabel="Clear email"
+                >
+                  <Feather name="x" size={18} color={Palette.textMuted} />
                 </TouchableOpacity>
               )}
             </View>
@@ -177,7 +183,7 @@ export const CreateGroup: React.FC<CreateGroupProps> = ({ currentUser, onGroupCr
           <View style={styles.resultBox}>
             {isSearching ? (
               <View style={styles.loadingContainer}>
-                <ActivityIndicator size="small" color="#3C61DD" />
+                <ActivityIndicator size="small" color={Palette.accentFg} />
                 <Text style={styles.loadingText}>Searching...</Text>
               </View>
             ) : searchedUser ? (
@@ -202,7 +208,7 @@ export const CreateGroup: React.FC<CreateGroupProps> = ({ currentUser, onGroupCr
                   onPress={() => handleAddMember(searchedUser)}
                   activeOpacity={0.7}
                 >
-                  <Feather name="plus" size={normalize(16)} color="#FFFFFF" />
+                  <Feather name="plus" size={16} color={Palette.ink} />
                   <Text style={styles.addButtonText}>Add</Text>
                 </TouchableOpacity>
               </View>
@@ -241,8 +247,10 @@ export const CreateGroup: React.FC<CreateGroupProps> = ({ currentUser, onGroupCr
                   onPress={() => handleRemoveMember(member.email)}
                   style={styles.removeButton}
                   hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                  accessibilityRole="button"
+                  accessibilityLabel="Remove member"
                 >
-                  <Feather name="trash-2" size={normalize(18)} color="#FF3B30" />
+                  <Feather name="trash-2" size={18} color={Palette.danger} />
                 </TouchableOpacity>
               </View>
             ))}
@@ -258,7 +266,7 @@ export const CreateGroup: React.FC<CreateGroupProps> = ({ currentUser, onGroupCr
         disabled={isCreatingGroup}
       >
         {isCreatingGroup ? (
-          <ActivityIndicator size="small" color="#FFFFFF" />
+          <ActivityIndicator size="small" color={Palette.ink} />
         ) : (
           <Text style={styles.primaryButtonText}>Create Group</Text>
         )}
@@ -272,180 +280,180 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   sectionTitle: {
-    fontFamily: Typography.fonts.bold,
-    fontSize: normalize(15),
-    color: "#333333",
-    marginBottom: hp(1),
+    fontFamily: FontFamily.semibold,
+    fontSize: 15,
+    color: Palette.textSoft,
+    marginBottom: 10,
+    marginLeft: 4,
   },
   inputContainer: {
-    height: hp(6),
-    backgroundColor: "#FFFFFF",
-    borderRadius: normalize(12),
-    borderWidth: 1.5,
-    borderColor: "#EAEAEA",
+    height: 52,
+    backgroundColor: Palette.surfaceRaised,
+    borderRadius: Radius.pill,
+    borderWidth: 1,
+    borderColor: Palette.borderStrong,
     flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: moderateScale(15),
-    marginBottom: hp(2.5),
+    paddingHorizontal: 18,
+    marginBottom: 22,
   },
   inputIcon: {
-    marginRight: moderateScale(10),
+    marginRight: 10,
   },
   textInput: {
     flex: 1,
     height: "100%",
-    fontSize: normalize(14),
-    fontFamily: Typography.fonts.regular,
-    color: "#000",
+    fontSize: 16,
+    fontFamily: FontFamily.regular,
+    color: Palette.text,
   },
   searchSection: {
     flexDirection: "row",
     alignItems: "center",
-    gap: moderateScale(10),
-    marginBottom: hp(1.5),
+    gap: 8,
+    marginBottom: 12,
   },
   searchBar: {
     flex: 1,
-    height: hp(6),
-    backgroundColor: "#FFFFFF",
-    borderRadius: normalize(12),
-    borderWidth: 1.5,
-    borderColor: "#EAEAEA",
+    height: 52,
+    backgroundColor: Palette.surfaceRaised,
+    borderRadius: Radius.pill,
+    borderWidth: 1,
+    borderColor: Palette.borderStrong,
     flexDirection: "row",
     alignItems: "center",
-    gap: moderateScale(10),
-    paddingHorizontal: moderateScale(15),
+    gap: 10,
+    paddingHorizontal: 18,
   },
   searchInput: {
     flex: 1,
     height: "100%",
-    fontSize: normalize(14),
-    fontFamily: Typography.fonts.regular,
-    color: "#000",
+    fontSize: 16,
+    fontFamily: FontFamily.regular,
+    color: Palette.text,
   },
   searchButton: {
-    backgroundColor: "#3C61DD",
-    height: hp(6),
-    paddingHorizontal: moderateScale(20),
-    borderRadius: normalize(12),
+    backgroundColor: Palette.mist,
+    height: 52,
+    paddingHorizontal: 20,
+    borderRadius: Radius.pill,
     justifyContent: "center",
     alignItems: "center",
   },
   searchButtonDisabled: {
-    opacity: 0.6,
+    opacity: 0.5,
   },
   searchButtonText: {
-    fontFamily: Typography.fonts.bold,
-    fontSize: normalize(14),
-    color: "#FFFFFF",
+    fontFamily: FontFamily.semibold,
+    fontSize: 15,
+    color: Palette.ink,
   },
   resultBox: {
-    marginBottom: hp(2.5),
+    marginBottom: 22,
   },
   loadingContainer: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: moderateScale(8),
-    paddingVertical: hp(1.5),
+    gap: 8,
+    paddingVertical: 12,
   },
   loadingText: {
-    fontFamily: Typography.fonts.medium,
-    fontSize: normalize(13),
-    color: "#666666",
+    fontFamily: FontFamily.medium,
+    fontSize: 14,
+    color: Palette.textMuted,
   },
   infoText: {
-    fontFamily: Typography.fonts.regular,
-    fontSize: normalize(13),
-    color: "#8A8A8E",
+    fontFamily: FontFamily.regular,
+    fontSize: 14,
+    color: Palette.textMuted,
     textAlign: "center",
-    paddingVertical: hp(1),
+    paddingVertical: 8,
   },
   userCard: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#FFFFFF",
-    padding: moderateScale(12),
-    borderRadius: normalize(12),
+    backgroundColor: Palette.surface,
+    padding: 14,
+    borderRadius: 24,
     borderWidth: 1,
-    borderColor: "#EAEAEA",
+    borderColor: Palette.border,
   },
   avatarWrapper: {
-    width: moderateScale(40),
-    height: moderateScale(40),
-    borderRadius: normalize(20),
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     overflow: "hidden",
-    marginRight: moderateScale(12),
+    marginRight: 12,
   },
   userAvatar: {
     width: "100%",
     height: "100%",
   },
   initialsAvatar: {
-    backgroundColor: "#E2F4FF",
+    backgroundColor: Palette.accentDeep,
     justifyContent: "center",
     alignItems: "center",
   },
   initialsText: {
-    fontFamily: Typography.fonts.bold,
-    fontSize: normalize(16),
-    color: "#3C61DD",
+    fontFamily: FontFamily.semibold,
+    fontSize: 17,
+    color: Palette.accentFg,
   },
   userInfo: {
     flex: 1,
   },
   userName: {
-    fontFamily: Typography.fonts.bold,
-    fontSize: normalize(14),
-    color: "#111111",
+    fontFamily: FontFamily.semibold,
+    fontSize: 16,
+    color: Palette.text,
   },
   userEmail: {
-    fontFamily: Typography.fonts.regular,
-    fontSize: normalize(12),
-    color: "#666666",
-    marginTop: hp(0.2),
+    fontFamily: FontFamily.regular,
+    fontSize: 13,
+    color: Palette.textMuted,
+    marginTop: 2,
   },
   addButton: {
-    backgroundColor: "#3C61DD",
+    backgroundColor: Palette.accent,
     flexDirection: "row",
     alignItems: "center",
-    gap: moderateScale(4),
-    paddingHorizontal: moderateScale(12),
-    paddingVertical: moderateScale(6),
-    borderRadius: normalize(8),
+    gap: 4,
+    paddingHorizontal: 16,
+    height: 44,
+    borderRadius: Radius.pill,
   },
   addButtonText: {
-    fontFamily: Typography.fonts.bold,
-    fontSize: normalize(12),
-    color: "#FFFFFF",
+    fontFamily: FontFamily.semibold,
+    fontSize: 14,
+    color: Palette.ink,
   },
   membersContainer: {
-    marginBottom: hp(3),
+    marginBottom: 24,
   },
   membersList: {
-    backgroundColor: "#FFFFFF",
-    borderRadius: normalize(16),
+    backgroundColor: Palette.surface,
+    borderRadius: 24,
     borderWidth: 1,
-    borderColor: "#EAEAEA",
-    padding: moderateScale(8),
+    borderColor: Palette.border,
+    padding: 6,
   },
   memberRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    padding: moderateScale(10),
-    borderBottomWidth: 1,
-    borderBottomColor: "#F5F5F5",
+    padding: 10,
   },
   memberLeft: {
     flexDirection: "row",
     alignItems: "center",
-    gap: moderateScale(12),
+    gap: 12,
+    flexShrink: 1,
   },
   memberAvatarWrapper: {
-    width: moderateScale(36),
-    height: moderateScale(36),
-    borderRadius: normalize(18),
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     overflow: "hidden",
   },
   memberAvatar: {
@@ -453,43 +461,43 @@ const styles = StyleSheet.create({
     height: "100%",
   },
   memberInitials: {
-    fontFamily: Typography.fonts.bold,
-    fontSize: normalize(14),
-    color: "#3C61DD",
+    fontFamily: FontFamily.semibold,
+    fontSize: 15,
+    color: Palette.accentFg,
   },
   memberName: {
-    fontFamily: Typography.fonts.bold,
-    fontSize: normalize(13),
-    color: "#111111",
+    fontFamily: FontFamily.semibold,
+    fontSize: 15,
+    color: Palette.text,
   },
   memberEmail: {
-    fontFamily: Typography.fonts.regular,
-    fontSize: normalize(11),
-    color: "#666666",
-    marginTop: hp(0.2),
+    fontFamily: FontFamily.regular,
+    fontSize: 13,
+    color: Palette.textMuted,
+    marginTop: 2,
   },
   removeButton: {
-    padding: moderateScale(4),
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: Palette.sosBg,
   },
   primaryButton: {
-    backgroundColor: "#3C61DD",
-    height: hp(6),
-    borderRadius: normalize(12),
+    backgroundColor: Palette.accent,
+    height: 56,
+    borderRadius: Radius.pill,
     justifyContent: "center",
     alignItems: "center",
-    shadowColor: "#3C61DD",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.2,
-    shadowRadius: 4,
-    elevation: 3,
-    marginTop: hp(2),
+    marginTop: 16,
   },
   primaryButtonDisabled: {
-    backgroundColor: "#A0A0A0",
+    opacity: 0.5,
   },
   primaryButtonText: {
-    fontFamily: Typography.fonts.bold,
-    fontSize: normalize(15),
-    color: "#FFFFFF",
+    fontFamily: FontFamily.semibold,
+    fontSize: 16,
+    color: Palette.ink,
   },
 });

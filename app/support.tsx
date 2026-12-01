@@ -3,6 +3,7 @@ import { AppHeader } from "@/components/ui/AppHeader";
 import { ProgressHeader } from "@/components/ui/ProgressHeader";
 import { EntryAnimations } from "@/constants/Animations";
 import { ENDPOINTS } from "@/constants/endpoints";
+import { FontFamily, Palette, Radius } from "@/constants/theme";
 import { Typography } from "@/constants/Typography";
 import { useFadeTransition } from "@/hooks/useFadeTransition";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
@@ -10,7 +11,7 @@ import { updateUser } from "@/store/slices/authSlice";
 import { apiClient } from "@/utils/api";
 import { hp, moderateScale, normalize } from "@/utils/responsive";
 import { toast } from "@/utils/toast";
-import { LinearGradient } from "expo-linear-gradient";
+import { Feather } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import {
@@ -125,12 +126,7 @@ export default function SupportScreen() {
   };
 
   return (
-    <LinearGradient
-      colors={["#FFFFFF", "#E2F4FF"]}
-      start={{ x: 0.1, y: 0.1 }}
-      end={{ x: 1, y: 1 }}
-      style={styles.container}
-    >
+    <View style={styles.container}>
       <Animated.View style={[{ flex: 1 }, animatedStyle]}>
         <SafeAreaView style={styles.safeArea}>
           <KeyboardAvoidingView
@@ -167,10 +163,22 @@ export default function SupportScreen() {
                           activeOpacity={0.7}
                           onPress={() => toggleSupport(option.id)}
                           style={[styles.supportOption, isSelected && styles.supportOptionSelected]}
+                          accessibilityRole="checkbox"
+                          accessibilityState={{ checked: isSelected }}
                         >
-                          <Text style={[styles.supportText, { color: "#8A8A8E" }]}>
+                          <Text
+                            style={[
+                              styles.supportText,
+                              { color: isSelected ? Palette.text : Palette.textSoft },
+                            ]}
+                          >
                             {option.name}
                           </Text>
+                          <View style={[styles.check, isSelected && styles.checkOn]}>
+                            {isSelected && (
+                              <Feather name="check" size={14} color={Palette.accentInk} />
+                            )}
+                          </View>
                         </TouchableOpacity>
                       );
                     })}
@@ -181,73 +189,96 @@ export default function SupportScreen() {
                     style={styles.nextButton}
                     onPress={handleNext}
                     disabled={isLoading}
-                    icon={isLoading ? <ActivityIndicator color="#FFF" /> : undefined}
+                    icon={isLoading ? <ActivityIndicator color={Palette.ink} /> : undefined}
                   />
                 </Animated.View>
               ) : (
-                <ActivityIndicator size="large" color="#3C61DD" style={{ marginTop: hp(10) }} />
+                <ActivityIndicator
+                  size="large"
+                  color={Palette.accentFg}
+                  style={{ marginTop: hp(10) }}
+                />
               )}
             </ScrollView>
           </KeyboardAvoidingView>
         </SafeAreaView>
       </Animated.View>
-    </LinearGradient>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    backgroundColor: Palette.black,
   },
   safeArea: {
     flex: 1,
   },
   scrollContainer: {
     flexGrow: 1,
-    paddingHorizontal: moderateScale(28),
+    paddingHorizontal: moderateScale(20),
     paddingBottom: hp(5),
   },
   header: {
     alignItems: "center",
-    marginBottom: hp(5),
+    marginBottom: hp(4),
   },
   titleText: {
-    fontFamily: Typography.fonts.regular,
-    fontSize: normalize(30), // Large title
-    color: "#111111",
+    fontFamily: FontFamily.regular,
+    fontSize: normalize(30),
+    lineHeight: normalize(36),
+    letterSpacing: -0.4,
+    color: Palette.text,
     textAlign: "center",
     marginBottom: hp(1.5),
   },
   subtitleText: {
     fontFamily: Typography.fonts.regular,
     fontSize: Typography.sizes.subtitle,
-    color: "#8A8A8E",
+    color: Palette.textMuted,
     textAlign: "center",
   },
   optionsContainer: {
     width: "100%",
     marginBottom: hp(2),
+    gap: moderateScale(10),
   },
   supportOption: {
     width: "100%",
-    height: moderateScale(60), // slightly taller than standard input based on visual weight
-    backgroundColor: "rgba(255, 255, 255, 0.8)",
+    minHeight: 56,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    backgroundColor: Palette.surface,
     borderWidth: 1,
-    borderColor: "rgba(255, 255, 255, 0.65)",
-    borderRadius: normalize(8),
-    justifyContent: "center",
-    paddingHorizontal: moderateScale(16),
-    marginBottom: hp(1.5),
+    borderColor: Palette.border,
+    borderRadius: Radius.md,
+    paddingHorizontal: moderateScale(18),
+    paddingVertical: moderateScale(12),
   },
   supportOptionSelected: {
-    borderColor: "#3C61DD", // Blue border for selected state
-    borderWidth: 1.5,
+    borderColor: Palette.accent,
+    backgroundColor: Palette.surfaceRaised,
   },
   supportText: {
-    fontFamily: Typography.fonts.regular,
+    flex: 1,
+    fontFamily: FontFamily.medium,
     fontSize: normalize(16),
   },
-  nextButton: {
-    // marginTop: 10,
+  check: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    borderWidth: 1.5,
+    borderColor: Palette.borderStrong,
+    alignItems: "center",
+    justifyContent: "center",
+    marginLeft: moderateScale(12),
   },
+  checkOn: {
+    backgroundColor: Palette.accent,
+    borderColor: Palette.accent,
+  },
+  nextButton: {},
 });

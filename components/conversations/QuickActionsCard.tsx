@@ -1,6 +1,5 @@
 import { CONVERSATIONS_QUICK_ACTIONS } from "@/constants/StaticData";
-import { Typography } from "@/constants/Typography";
-import { hp, moderateScale, normalize } from "@/utils/responsive";
+import { FontFamily, Palette, Radius } from "@/constants/theme";
 import { Feather } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import React from "react";
@@ -12,49 +11,57 @@ export function QuickActionsCard() {
 
   return (
     <View style={styles.quickActionsCard}>
-      {quickActions.map((action, index) => (
-        <TouchableOpacity
-          key={action.id}
-          style={[styles.quickActionRow, index === quickActions.length - 1 && styles.noBorder]}
-          activeOpacity={0.7}
-          onPress={() => action.route && router.push(action.route as any)}
-        >
-          <View style={styles.quickActionLeft}>
-            <Feather name={action.icon as any} size={normalize(18)} color={action.color} />
-            <Text style={[styles.quickActionText, action.id === "sos" && styles.sosActionText]}>
-              {action.label}
-            </Text>
-          </View>
-          <Feather
-            name="chevron-right"
-            size={normalize(18)}
-            color={action.id === "sos" ? "#FF3B30" : "#C7C7CC"}
-          />
-        </TouchableOpacity>
-      ))}
+      {quickActions.map((action, index) => {
+        const isSos = action.id === "sos";
+        return (
+          <TouchableOpacity
+            key={action.id}
+            style={[styles.quickActionRow, index === quickActions.length - 1 && styles.noBorder]}
+            activeOpacity={0.7}
+            onPress={() => action.route && router.push(action.route as any)}
+            accessibilityRole="button"
+          >
+            <View style={styles.quickActionLeft}>
+              <View style={[styles.iconWrap, isSos && styles.iconWrapSos]}>
+                <Feather
+                  name={action.icon as any}
+                  size={17}
+                  color={isSos ? Palette.sos : Palette.textSoft}
+                />
+              </View>
+              <Text style={[styles.quickActionText, isSos && styles.sosActionText]}>
+                {action.label}
+              </Text>
+            </View>
+            <Feather
+              name="chevron-right"
+              size={18}
+              color={isSos ? Palette.sos : Palette.textSubtle}
+            />
+          </TouchableOpacity>
+        );
+      })}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   quickActionsCard: {
-    backgroundColor: "#FFF",
-    borderRadius: normalize(15),
-    marginBottom: hp(1.7),
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 10,
-    elevation: 2,
+    backgroundColor: Palette.surface,
+    borderRadius: Radius.lg,
+    borderWidth: 1,
+    borderColor: Palette.border,
+    paddingHorizontal: 14,
+    marginBottom: 8,
   },
   quickActionRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: moderateScale(16),
-    paddingVertical: moderateScale(16),
-    borderBottomWidth: 0.5,
-    borderBottomColor: "#F2F2F2",
+    minHeight: 60,
+    paddingVertical: 8,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: Palette.border,
   },
   noBorder: {
     borderBottomWidth: 0,
@@ -62,14 +69,25 @@ const styles = StyleSheet.create({
   quickActionLeft: {
     flexDirection: "row",
     alignItems: "center",
-    gap: moderateScale(12),
+    gap: 12,
+  },
+  iconWrap: {
+    width: 38,
+    height: 38,
+    borderRadius: 14,
+    backgroundColor: Palette.surfaceRaised,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  iconWrapSos: {
+    backgroundColor: Palette.sosBg,
   },
   quickActionText: {
-    fontFamily: Typography.fonts.medium,
-    fontSize: normalize(15),
-    color: "#1C1C1E",
+    fontFamily: FontFamily.medium,
+    fontSize: 16,
+    color: Palette.text,
   },
   sosActionText: {
-    color: "#FF3B30",
+    color: Palette.sosText,
   },
 });

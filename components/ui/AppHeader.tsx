@@ -1,3 +1,4 @@
+import { Palette } from "@/constants/theme";
 import { Typography } from "@/constants/Typography";
 import { useAppSelector } from "@/store/hooks";
 import { moderateScale, normalize, wp } from "@/utils/responsive";
@@ -24,11 +25,11 @@ interface AppHeaderProps {
 }
 
 export const AppHeader = ({
-  leftIcon = "menu",
+  leftIcon = "arrow-left",
   onLeftPress,
   title,
-  titleColor = "#000",
-  iconColor = "#333",
+  titleColor = Palette.text,
+  iconColor = Palette.text,
   showBadge = false,
   showAvatar = true,
   onAvatarPress,
@@ -46,12 +47,10 @@ export const AppHeader = ({
       onLeftPress();
     } else if (leftIcon === "arrow-left") {
       navigation.goBack();
-    } else if (leftIcon === "menu") {
-      try {
-        (navigation as any).openDrawer();
-      } catch (e) {
-        console.warn("Drawer navigation not found", e);
-      }
+    } else if (navigation.canGoBack()) {
+      navigation.goBack();
+    } else {
+      router.replace("/today");
     }
   };
 
@@ -69,8 +68,10 @@ export const AppHeader = ({
         onPress={handleLeftPress}
         style={styles.iconButton}
         hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+        accessibilityRole="button"
+        accessibilityLabel={leftIcon === "arrow-left" ? "Go back" : "Menu"}
       >
-        <Feather name={leftIcon} size={normalize(26)} color={iconColor} />
+        <Feather name={leftIcon} size={normalize(20)} color={iconColor} />
       </TouchableOpacity>
 
       <View style={styles.middleContainer}>
@@ -109,7 +110,7 @@ export const AppHeader = ({
               disabled={isNewChatDisabled}
             >
               <View style={styles.plusIconCircle}>
-                <Feather name="plus" size={normalize(18)} color="#333" />
+                <Feather name="plus" size={normalize(16)} color={Palette.ink} />
               </View>
               <Text style={styles.newChatText}>New chat</Text>
             </TouchableOpacity>
@@ -123,7 +124,7 @@ export const AppHeader = ({
             <UserAvatar size={normalize(38)} />
           </TouchableOpacity>
         ) : (
-          <View style={styles.iconButton} />
+          <View style={styles.headerSpacer} />
         )}
       </View>
     </View>
@@ -140,9 +141,18 @@ const styles = StyleSheet.create({
     backgroundColor: "transparent",
   },
   iconButton: {
-    padding: moderateScale(5),
-    width: moderateScale(40),
-    alignItems: "flex-start",
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: Palette.surface,
+    borderWidth: 1,
+    borderColor: Palette.borderStrong,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  headerSpacer: {
+    width: 44,
+    height: 44,
   },
   middleContainer: {
     flex: 1,
@@ -155,10 +165,10 @@ const styles = StyleSheet.create({
     flexDirection: "row",
   },
   headerTitle: {
-    fontFamily: Typography.fonts.bold,
-    fontSize: normalize(20),
+    fontFamily: Typography.fonts.semibold,
+    fontSize: normalize(18),
     lineHeight: normalize(38),
-    color: "#000",
+    color: Palette.text,
     textAlign: "center",
   },
   badge: {
@@ -166,15 +176,15 @@ const styles = StyleSheet.create({
     paddingVertical: moderateScale(8),
     borderRadius: normalize(20),
     borderWidth: 1,
-    borderColor: "#3C61DD",
-    backgroundColor: "transparent",
+    borderColor: Palette.borderStrong,
+    backgroundColor: Palette.surface,
     justifyContent: "center",
     alignItems: "center",
   },
   badgeText: {
     fontFamily: Typography.fonts.medium,
     fontSize: normalize(14),
-    color: "#333",
+    color: Palette.textSoft,
     includeFontPadding: false,
     textAlignVertical: "center",
   },
@@ -185,7 +195,7 @@ const styles = StyleSheet.create({
   newChatButton: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#3C61DD",
+    backgroundColor: Palette.accent,
     paddingVertical: moderateScale(6),
     paddingLeft: moderateScale(6),
     paddingRight: moderateScale(16),
@@ -196,15 +206,15 @@ const styles = StyleSheet.create({
     width: normalize(28),
     height: normalize(28),
     borderRadius: normalize(14),
-    backgroundColor: "#FFFFFF",
+    backgroundColor: "rgba(0,0,0,0.12)",
     justifyContent: "center",
     alignItems: "center",
-    marginRight: moderateScale(10),
+    marginRight: moderateScale(8),
   },
   newChatText: {
     fontFamily: Typography.fonts.medium,
     fontSize: normalize(14),
-    color: "#FFFFFF",
+    color: Palette.ink,
   },
   rightContentContainer: {
     width: moderateScale(40),

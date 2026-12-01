@@ -3,16 +3,15 @@ import { BookingButton } from "@/components/therapist/BookingButton";
 import { RatingsSummary } from "@/components/therapist/RatingsSummary";
 import { SpecialtiesList } from "@/components/therapist/SpecialtiesList";
 import { TherapistHeaderInfo } from "@/components/therapist/TherapistHeaderInfo";
+import { Card, PillButton, SText } from "@/components/soul";
 import { AppHeader } from "@/components/ui/AppHeader";
 import { ENDPOINTS } from "@/constants/endpoints";
-import { Typography } from "@/constants/Typography";
+import { FontFamily, Palette, Radius, TextStyles } from "@/constants/theme";
 import { ReviewFromApi, Therapist } from "@/types/therapist";
 import { apiClient } from "@/utils/api";
-import { hp, moderateScale, normalize } from "@/utils/responsive";
 import { toast } from "@/utils/toast";
 import { Feather } from "@expo/vector-icons";
 import DateTimePicker from "@react-native-community/datetimepicker";
-import { LinearGradient } from "expo-linear-gradient";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useEffect, useMemo, useState } from "react";
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
@@ -198,22 +197,17 @@ export default function TherapistDetailsScreen() {
 
   if (!displayTherapist) {
     return (
-      <View style={styles.loadingScreen}>
+      <SafeAreaView style={styles.loadingScreen} edges={["top"]}>
         <AppHeader leftIcon="arrow-left" title="Therapist Details" />
-        <LinearGradient colors={["#FFFFFF", "#E2F4FF"]} style={styles.loadingContent}>
+        <View style={styles.loadingContent}>
           <Text style={styles.errorText}>Therapist details could not be loaded.</Text>
-        </LinearGradient>
-      </View>
+        </View>
+      </SafeAreaView>
     );
   }
 
   return (
-    <LinearGradient
-      colors={["#FFFFFF", "#E2F4FF"]}
-      start={{ x: 0.1, y: 0.1 }}
-      end={{ x: 1, y: 1 }}
-      style={styles.container}
-    >
+    <View style={styles.container}>
       <SafeAreaView style={styles.safeArea} edges={["top"]}>
         {/* Header */}
         <AppHeader leftIcon="arrow-left" title={displayTherapist.full_name} showAvatar={true} />
@@ -234,16 +228,19 @@ export default function TherapistDetailsScreen() {
           )}
 
           {showReview === "true" && (
-            <View style={styles.reviewPromptCard}>
+            <Card tone="accent" padding={18} style={styles.reviewPromptCard}>
               <View style={styles.reviewPromptHeader}>
-                <Feather name="star" size={normalize(20)} color="#FFC107" />
-                <Text style={styles.reviewPromptTitle}>Rate your recent session</Text>
+                <Feather name="star" size={20} color={Palette.accentFg} />
+                <SText variant="heading">Rate your recent session</SText>
               </View>
-              <Text style={styles.reviewPromptText}>
+              <SText variant="bodySmall" color={Palette.textSoft}>
                 Share your feedback to help others and improve our services.
-              </Text>
-              <TouchableOpacity
-                style={styles.reviewPromptBtn}
+              </SText>
+              <PillButton
+                title="Write a review"
+                variant="primary"
+                fullWidth
+                style={{ marginTop: 6 }}
                 onPress={() => {
                   router.push({
                     pathname: "/review-session",
@@ -258,41 +255,35 @@ export default function TherapistDetailsScreen() {
                     },
                   } as any);
                 }}
-              >
-                <Text style={styles.reviewPromptBtnText}>Write a Review</Text>
-              </TouchableOpacity>
-            </View>
+              />
+            </Card>
           )}
 
           {hasReviewed === "true" && (
-            <View
-              style={[
-                styles.reviewPromptCard,
-                { borderColor: "#CCE5FF", backgroundColor: "#F2F9FF" },
-              ]}
-            >
+            <Card style={styles.reviewPromptCard}>
               <View style={styles.reviewPromptHeader}>
-                <Feather name="check-circle" size={normalize(20)} color="#3C61DD" />
-                <Text style={styles.reviewPromptTitle}>Review Submitted</Text>
+                <Feather name="check-circle" size={20} color={Palette.accentFg} />
+                <SText variant="heading">Review submitted</SText>
               </View>
-              <Text style={[styles.reviewPromptText, { marginBottom: 0 }]}>
+              <SText variant="bodySmall" color={Palette.textMuted}>
                 You have already reviewed this therapist. Thank you for your feedback!
-              </Text>
-            </View>
+              </SText>
+            </Card>
           )}
 
           {/* Date Range Selector */}
           {showReview !== "true" && hasReviewed !== "true" && (
             <>
               <View style={styles.dateSelectorContainer}>
-                <Text style={styles.dateSelectorLabel}>CHOOSE DATE RANGE</Text>
+                <SText variant="h2">Choose dates</SText>
                 <View style={styles.dateButtonsRow}>
                   <TouchableOpacity
                     style={styles.datePickerButton}
                     onPress={() => setShowPicker("start")}
                     activeOpacity={0.7}
+                    accessibilityRole="button"
                   >
-                    <Feather name="calendar" size={16} color="#3C61DD" />
+                    <Feather name="calendar" size={16} color={Palette.accentFg} />
                     <View style={styles.dateButtonTextContainer}>
                       <Text style={styles.dateButtonSublabel}>Start Date</Text>
                       <Text style={styles.dateButtonText}>
@@ -309,8 +300,9 @@ export default function TherapistDetailsScreen() {
                     style={styles.datePickerButton}
                     onPress={() => setShowPicker("end")}
                     activeOpacity={0.7}
+                    accessibilityRole="button"
                   >
-                    <Feather name="calendar" size={16} color="#3C61DD" />
+                    <Feather name="calendar" size={16} color={Palette.accentFg} />
                     <View style={styles.dateButtonTextContainer}>
                       <Text style={styles.dateButtonSublabel}>End Date</Text>
                       <Text style={styles.dateButtonText}>
@@ -330,6 +322,7 @@ export default function TherapistDetailsScreen() {
                   value={startDate}
                   mode="date"
                   display="default"
+                  themeVariant="dark"
                   minimumDate={new Date()}
                   maximumDate={maxCustomDate}
                   onChange={onChangeStartDate}
@@ -341,6 +334,7 @@ export default function TherapistDetailsScreen() {
                   value={endDate}
                   mode="date"
                   display="default"
+                  themeVariant="dark"
                   minimumDate={startDate}
                   maximumDate={maxCustomDate}
                   onChange={onChangeEndDate}
@@ -387,124 +381,80 @@ export default function TherapistDetailsScreen() {
           />
         )}
       </SafeAreaView>
-    </LinearGradient>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    backgroundColor: Palette.black,
   },
   safeArea: {
     flex: 1,
   },
   scrollContent: {
-    paddingHorizontal: moderateScale(20),
-    paddingBottom: hp(12),
+    paddingHorizontal: 20,
+    paddingTop: 8,
+    paddingBottom: 120,
   },
   loadingScreen: {
     flex: 1,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: Palette.black,
   },
   loadingContent: {
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
-    paddingHorizontal: moderateScale(20),
+    paddingHorizontal: 20,
   },
   errorText: {
-    fontFamily: Typography.fonts.medium,
-    fontSize: normalize(16),
-    color: "#E53935",
+    ...TextStyles.body,
+    color: Palette.danger,
     textAlign: "center",
   },
   dateSelectorContainer: {
-    marginBottom: hp(2.5),
-  },
-  dateSelectorLabel: {
-    fontFamily: Typography.fonts.bold,
-    fontSize: normalize(12),
-    color: "#666",
-    marginBottom: hp(1.2),
-    letterSpacing: 0.5,
+    marginBottom: 24,
+    gap: 12,
   },
   dateButtonsRow: {
     flexDirection: "row",
     justifyContent: "space-between",
-    gap: moderateScale(12),
+    gap: 10,
   },
   datePickerButton: {
     flex: 1,
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#FFFFFF",
-    borderRadius: normalize(14),
-    paddingVertical: moderateScale(10),
-    paddingHorizontal: moderateScale(12),
+    backgroundColor: Palette.surface,
+    borderRadius: Radius.pill,
+    minHeight: 56,
+    paddingHorizontal: 16,
     borderWidth: 1,
-    borderColor: "#E2F4FF",
-    gap: moderateScale(8),
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.02,
-    shadowRadius: 4,
-    elevation: 1,
+    borderColor: Palette.borderStrong,
+    gap: 10,
   },
   dateButtonTextContainer: {
     flex: 1,
   },
   dateButtonSublabel: {
-    fontFamily: Typography.fonts.regular,
-    fontSize: normalize(10),
-    color: "#8A8A8E",
+    fontFamily: FontFamily.medium,
+    fontSize: 12,
+    color: Palette.textMuted,
   },
   dateButtonText: {
-    fontFamily: Typography.fonts.bold,
-    fontSize: normalize(12),
-    color: "#333333",
-    marginTop: hp(0.2),
+    fontFamily: FontFamily.semibold,
+    fontSize: 14,
+    color: Palette.text,
+    marginTop: 1,
   },
   reviewPromptCard: {
-    backgroundColor: "#FFF",
-    borderRadius: normalize(16),
-    padding: moderateScale(16),
-    marginBottom: hp(2.5),
-    borderWidth: 1,
-    borderColor: "#E2F4FF",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
-    elevation: 2,
+    marginBottom: 24,
+    gap: 8,
   },
   reviewPromptHeader: {
     flexDirection: "row",
     alignItems: "center",
-    marginBottom: hp(0.8),
-    gap: moderateScale(8),
-  },
-  reviewPromptTitle: {
-    fontFamily: Typography.fonts.bold,
-    fontSize: normalize(15),
-    color: "#111111",
-  },
-  reviewPromptText: {
-    fontFamily: Typography.fonts.regular,
-    fontSize: normalize(13),
-    color: "#666666",
-    lineHeight: normalize(18),
-    marginBottom: hp(1.8),
-  },
-  reviewPromptBtn: {
-    backgroundColor: "#3C61DD",
-    borderRadius: normalize(10),
-    paddingVertical: hp(1.2),
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  reviewPromptBtnText: {
-    fontFamily: Typography.fonts.bold,
-    fontSize: normalize(13),
-    color: "#FFFFFF",
+    gap: 8,
   },
 });

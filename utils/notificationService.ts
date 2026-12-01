@@ -1,3 +1,4 @@
+import { notificationEvents } from "@/utils/notificationEvents";
 import { ENDPOINTS } from "@/constants/endpoints";
 import { showConfirmationGlobal } from "@/hooks/useAppConfirmation";
 import { apiClient } from "@/utils/api";
@@ -72,6 +73,7 @@ export const NotificationService = {
       // 2. Listen for Foreground Messages
       onMessage((message: any) => {
         console.log("📩 [FCM Service] Received foreground message:", message);
+        notificationEvents.emit();
 
         const title = message.notification?.title || "New Notification";
         const body = message.notification?.body || "You have a new message.";
@@ -273,12 +275,18 @@ export const NotificationService = {
 
     const type = data.type;
     switch (type) {
+      // --- WELLNESS / INBOX ---
+      case "WELLNESS_CHECKIN":
+        return "/(tabs)/today";
+      case "ADMIN_BROADCAST":
+        return "/notifications";
+
       // --- PATIENT NOTIFICATIONS ---
       case "BOOKING_CONFIRMED":
       case "CANCELLATION":
       case "SESSION_REMINDER_24HR":
       case "SESSION_REMINDER_15MIN":
-        return "/(drawer)/human-therapists";
+        return "/(tabs)/human-therapists";
 
       case "FEEDBACK_REQUEST": {
         const therapistId = data.therapist_id;
@@ -296,7 +304,7 @@ export const NotificationService = {
             .join("&");
           return `/review-session?${query}`;
         }
-        return "/(drawer)/human-therapists";
+        return "/(tabs)/human-therapists";
       }
 
       case "PAYMENT_FAILED": {
@@ -305,14 +313,14 @@ export const NotificationService = {
         if (therapistId) {
           return `/therapist-details?id=${encodeURIComponent(therapistId)}`;
         }
-        return "/(drawer)/human-therapists";
+        return "/(tabs)/human-therapists";
       }
 
       default: {
         let screenPath = data.screen || data.path || data.url;
 
         if (!screenPath && data.booking_id) {
-          screenPath = "/(drawer)/human-therapists";
+          screenPath = "/(tabs)/human-therapists";
         }
 
         if (!screenPath) {
@@ -388,7 +396,7 @@ export const NotificationService = {
             }
 
             toast.success("Session Confirmed", message);
-            router.push("/(drawer)/human-therapists");
+            router.push("/(tabs)/human-therapists");
             break;
           }
 
@@ -418,7 +426,7 @@ export const NotificationService = {
             }
 
             toast.info("Session Cancelled", message);
-            router.push("/(drawer)/human-therapists");
+            router.push("/(tabs)/human-therapists");
             break;
           }
 
@@ -444,7 +452,7 @@ export const NotificationService = {
             }
 
             toast.info("Upcoming Session Reminder", message);
-            router.push("/(drawer)/human-therapists");
+            router.push("/(tabs)/human-therapists");
             break;
           }
 
@@ -453,7 +461,7 @@ export const NotificationService = {
               "Session Starting Soon",
               "Your session is starting in 15 minutes. Please join from the appointments list.",
             );
-            router.push("/(drawer)/human-therapists");
+            router.push("/(tabs)/human-therapists");
             break;
           }
 
@@ -472,7 +480,7 @@ export const NotificationService = {
                 },
               } as any);
             } else {
-              router.push("/(drawer)/human-therapists");
+              router.push("/(tabs)/human-therapists");
             }
             break;
           }
@@ -489,7 +497,7 @@ export const NotificationService = {
                 params: { id: therapistId },
               } as any);
             } else {
-              router.push("/(drawer)/human-therapists");
+              router.push("/(tabs)/human-therapists");
             }
             break;
           }
@@ -498,7 +506,7 @@ export const NotificationService = {
             let screenPath = data.screen || data.path || data.url;
 
             if (!screenPath && data.booking_id) {
-              screenPath = "/(drawer)/human-therapists";
+              screenPath = "/(tabs)/human-therapists";
             }
 
             if (!screenPath) {

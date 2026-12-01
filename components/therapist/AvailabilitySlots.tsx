@@ -1,6 +1,6 @@
-import { Typography } from "@/constants/Typography";
+import { SText } from "@/components/soul";
+import { FontFamily, Palette, Radius } from "@/constants/theme";
 import { AvailabilityDay } from "@/types/therapist";
-import { hp, moderateScale, normalize } from "@/utils/responsive";
 import React, { useMemo } from "react";
 import {
   ActivityIndicator,
@@ -84,14 +84,16 @@ export const AvailabilitySlots = ({
   if (loading) {
     return (
       <View style={styles.section}>
-        <Text style={styles.sectionLabel}>AVAILABILITY SLOTS</Text>
+        <SText variant="h2" style={styles.sectionLabel}>
+          Available times
+        </SText>
         <View
           style={[
             styles.slotsCard,
-            { justifyContent: "center", alignItems: "center", paddingVertical: moderateScale(24) },
+            { justifyContent: "center", alignItems: "center", paddingVertical: 24 },
           ]}
         >
-          <ActivityIndicator size="small" color="#3C61DD" />
+          <ActivityIndicator size="small" color={Palette.accentFg} />
         </View>
       </View>
     );
@@ -102,7 +104,9 @@ export const AvailabilitySlots = ({
   if (!hasAvailability) {
     return (
       <View style={styles.section}>
-        <Text style={styles.sectionLabel}>AVAILABILITY SLOTS</Text>
+        <SText variant="h2" style={styles.sectionLabel}>
+          Available times
+        </SText>
         <View style={styles.slotsCard}>
           <Text style={styles.noSlotsText}>No availability schedules listed.</Text>
         </View>
@@ -112,10 +116,12 @@ export const AvailabilitySlots = ({
 
   return (
     <View style={styles.section}>
-      <Text style={styles.sectionLabel}>AVAILABILITY SLOTS</Text>
+      <SText variant="h2" style={styles.sectionLabel}>
+        Available times
+      </SText>
       <View style={styles.slotsCard}>
         {sortedAvailability.map((availDay, dayIndex) => (
-          <View key={availDay.date} style={dayIndex > 0 ? { marginTop: hp(2) } : null}>
+          <View key={availDay.date} style={dayIndex > 0 ? { marginTop: 18 } : null}>
             <Text style={styles.daySublabel}>
               {getLabelFromDate(availDay.date, availDay.day_of_week)}
             </Text>
@@ -155,6 +161,8 @@ export const AvailabilitySlots = ({
                     }}
                     disabled={!isAvailable}
                     activeOpacity={0.7}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: isSelected, disabled: !isAvailable }}
                   >
                     <Text
                       style={[
@@ -189,88 +197,82 @@ export const AvailabilitySlots = ({
 
 const styles = StyleSheet.create({
   section: {
-    marginBottom: hp(3.5),
+    marginBottom: 28,
   },
   sectionLabel: {
-    fontFamily: Typography.fonts.bold,
-    fontSize: normalize(12),
-    color: "#666",
-    marginBottom: hp(1.5),
-    letterSpacing: 0.5,
+    marginBottom: 12,
   },
   slotsCard: {
-    backgroundColor: "#FFF",
-    borderRadius: normalize(16),
-    paddingVertical: moderateScale(16),
-    paddingHorizontal: moderateScale(14),
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 8,
-    elevation: 1,
+    backgroundColor: Palette.surface,
+    borderRadius: Radius.lg,
+    borderWidth: 1,
+    borderColor: Palette.border,
+    paddingVertical: 16,
+    paddingHorizontal: 12,
   },
   daySublabel: {
-    fontFamily: Typography.fonts.bold,
-    fontSize: normalize(13),
-    color: "#333",
-    marginBottom: hp(1.2),
-    paddingHorizontal: moderateScale(4),
+    fontFamily: FontFamily.semibold,
+    fontSize: 14,
+    color: Palette.text,
+    marginBottom: 10,
+    paddingHorizontal: 4,
   },
   slotsRow: {
     flexDirection: "row",
-    gap: moderateScale(10),
-    paddingHorizontal: moderateScale(4),
+    gap: 8,
+    paddingHorizontal: 4,
   },
   slotButton: {
-    width: moderateScale(105),
-    height: moderateScale(56),
-    borderRadius: normalize(14),
+    minWidth: 108,
+    height: 56,
+    paddingHorizontal: 14,
+    borderRadius: Radius.md,
     borderWidth: 1,
     justifyContent: "center",
     alignItems: "center",
-    gap: hp(0.2),
+    gap: 2,
   },
   slotAvailable: {
-    backgroundColor: "#FFFFFF",
-    borderColor: "#3C61DD",
+    backgroundColor: Palette.surfaceRaised,
+    borderColor: Palette.borderStrong,
   },
   slotUnavailable: {
-    backgroundColor: "#FFFFFF",
-    borderColor: "#E5E5EA",
+    backgroundColor: "transparent",
+    borderColor: Palette.border,
   },
   slotSelected: {
-    backgroundColor: "#3C61DD",
-    borderColor: "#3C61DD",
+    backgroundColor: Palette.accent,
+    borderColor: Palette.accent,
   },
   slotTimeText: {
-    fontFamily: Typography.fonts.bold,
-    fontSize: normalize(12),
+    fontFamily: FontFamily.semibold,
+    fontSize: 13,
   },
   slotTimeAvailableText: {
-    color: "#3C61DD",
+    color: Palette.text,
   },
   slotTimeUnavailableText: {
-    color: "#5B7BE9",
-    opacity: 0.7,
+    color: Palette.textSubtle,
+    textDecorationLine: "line-through",
   },
   slotStatusText: {
-    fontFamily: Typography.fonts.regular,
-    fontSize: normalize(12),
+    fontFamily: FontFamily.medium,
+    fontSize: 12,
   },
   slotStatusAvailableText: {
-    color: "#333333",
+    color: Palette.accentFg,
   },
   slotStatusUnavailableText: {
-    color: "#666666",
+    color: Palette.textSubtle,
   },
   slotTextSelected: {
-    color: "#FFFFFF",
+    color: Palette.ink,
   },
   noSlotsText: {
-    fontFamily: Typography.fonts.regular,
-    fontSize: normalize(13),
-    color: "#8A8A8E",
-    paddingHorizontal: moderateScale(4),
-    paddingVertical: moderateScale(4),
+    fontFamily: FontFamily.regular,
+    fontSize: 14,
+    color: Palette.textMuted,
+    paddingHorizontal: 4,
+    paddingVertical: 4,
   },
 });

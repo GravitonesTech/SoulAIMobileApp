@@ -1,4 +1,6 @@
+import { TopGlow } from "@/components/soul";
 import { AppButton } from "@/components/ui/AppButton";
+import { Palette } from "@/constants/theme";
 import { AppInput } from "@/components/ui/AppInput";
 import { ProgressHeader } from "@/components/ui/ProgressHeader";
 import { GENDERS } from "@/constants/StaticData";
@@ -8,7 +10,6 @@ import { apiClient } from "@/utils/api";
 import { hp, moderateScale, normalize } from "@/utils/responsive";
 import { toast } from "@/utils/toast";
 import { Feather } from "@expo/vector-icons";
-import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -300,12 +301,8 @@ export default function GenderScreen() {
   };
 
   return (
-    <LinearGradient
-      colors={["#FFFFFF", "#E2F4FF"]}
-      start={{ x: 0.1, y: 0.1 }}
-      end={{ x: 1, y: 1 }}
-      style={styles.container}
-    >
+    <View style={styles.container}>
+      <TopGlow height={280} />
       <Animated.View style={[{ flex: 1 }, animatedStyle]}>
         <SafeAreaView style={styles.safeArea}>
           <KeyboardAvoidingView
@@ -329,8 +326,8 @@ export default function GenderScreen() {
 
               {/* Input Field Form */}
               <Animated.View entering={EntryAnimations.formContainer} style={styles.formContainer}>
-                <View 
-                  style={[styles.inputWrapper, { zIndex: 1 }]} 
+                <View
+                  style={[styles.inputWrapper, { zIndex: 1 }]}
                   pointerEvents={showGenderDropdown || showCountryDropdown ? "none" : "auto"}
                 >
                   <AppInput
@@ -341,8 +338,8 @@ export default function GenderScreen() {
                   />
                 </View>
 
-                <View 
-                  style={[styles.inputWrapper, { zIndex: showGenderDropdown ? 100 : 2 }]} 
+                <View
+                  style={[styles.inputWrapper, { zIndex: showGenderDropdown ? 100 : 2 }]}
                   pointerEvents={showCountryDropdown ? "none" : "auto"}
                 >
                   <TouchableOpacity
@@ -364,7 +361,7 @@ export default function GenderScreen() {
                         <Feather
                           name={showGenderDropdown ? "chevron-up" : "chevron-down"}
                           size={normalize(20)}
-                          color="#8A8A8E"
+                          color={Palette.textMuted}
                         />
                       }
                     />
@@ -374,8 +371,8 @@ export default function GenderScreen() {
                   )}
                 </View>
 
-                <View 
-                  style={[styles.inputWrapper, { zIndex: 1 }]} 
+                <View
+                  style={[styles.inputWrapper, { zIndex: 1 }]}
                   pointerEvents={showGenderDropdown || showCountryDropdown ? "none" : "auto"}
                 >
                   <AppInput
@@ -385,15 +382,15 @@ export default function GenderScreen() {
                     keyboardType="numeric"
                     style={styles.inputStyle}
                     maxLength={10}
-                    // rightIcon={<Feather name="calendar" size={normalize(20)} color="#8A8A8E" />}
+                    // rightIcon={<Feather name="calendar" size={normalize(20)} color={Palette.textMuted} />}
                   />
                   {dob.length === 10 && !is18Plus(dob) && (
                     <Text style={styles.warningText}>You must be 18 years or older.</Text>
                   )}
                 </View>
 
-                <View 
-                  style={[styles.inputWrapper, { zIndex: showCountryDropdown ? 100 : 1 }]} 
+                <View
+                  style={[styles.inputWrapper, { zIndex: showCountryDropdown ? 100 : 1 }]}
                   pointerEvents={showGenderDropdown ? "none" : "auto"}
                 >
                   <AppInput
@@ -409,6 +406,7 @@ export default function GenderScreen() {
                     style={styles.inputStyle}
                     rightIcon={
                       <TouchableOpacity
+                        hitSlop={12}
                         onPress={() => {
                           const nextVisible = !showCountryDropdown;
                           setShowCountryDropdown(nextVisible);
@@ -422,7 +420,7 @@ export default function GenderScreen() {
                         <Feather
                           name={showCountryDropdown ? "chevron-up" : "chevron-down"}
                           size={normalize(20)}
-                          color="#8A8A8E"
+                          color={Palette.textMuted}
                         />
                       </TouchableOpacity>
                     }
@@ -447,13 +445,14 @@ export default function GenderScreen() {
           </KeyboardAvoidingView>
         </SafeAreaView>
       </Animated.View>
-    </LinearGradient>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    backgroundColor: Palette.black,
   },
   safeArea: {
     flex: 1,
@@ -469,17 +468,20 @@ const styles = StyleSheet.create({
     // marginTop: hp(10),
   },
   titleText: {
-    fontFamily: Typography.fonts.regular,
-    fontSize: normalize(34),
-    color: "#111111",
     textAlign: "center",
     marginBottom: hp(1),
+    fontFamily: Typography.fonts.regular,
+    fontSize: normalize(32),
+    lineHeight: normalize(38),
+    letterSpacing: -0.5,
+    color: Palette.text,
   },
   subtitleText: {
-    fontFamily: Typography.fonts.regular,
-    fontSize: normalize(18),
-    color: "#8A8A8E",
     textAlign: "center",
+    fontFamily: Typography.fonts.regular,
+    fontSize: normalize(16),
+    lineHeight: normalize(22),
+    color: Palette.textMuted,
   },
   formContainer: {
     width: "100%",
@@ -495,44 +497,43 @@ const styles = StyleSheet.create({
   },
   inputStyle: {
     marginBottom: 0,
-    backgroundColor: "rgba(255, 255, 255, 0.9)",
-    borderColor: "rgba(0,0,0,0.02)",
-    borderRadius: normalize(12),
-    height: moderateScale(60),
+    height: moderateScale(56),
   },
   dropdownContainer: {
     position: "absolute",
-    top: moderateScale(62),
     left: 0,
     right: 0,
-    backgroundColor: "#FFFFFF",
-    borderRadius: normalize(12),
     borderWidth: 1,
-    borderColor: "rgba(0,0,0,0.05)",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.1,
-    shadowRadius: 12,
-    elevation: 10,
     zIndex: 1000,
     overflow: "hidden",
+    top: moderateScale(62),
+    backgroundColor: Palette.surfaceRaised,
+    borderRadius: normalize(20),
+    borderColor: Palette.borderStrong,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.4,
+    shadowRadius: 16,
+    elevation: 10,
   },
   dropdownOption: {
     paddingVertical: moderateScale(14),
-    paddingHorizontal: moderateScale(16),
     borderBottomWidth: 1,
-    borderBottomColor: "#F2F2F7",
+    minHeight: 48,
+    justifyContent: "center",
+    paddingHorizontal: moderateScale(20),
+    borderBottomColor: Palette.border,
   },
   dropdownOptionText: {
     fontFamily: Typography.fonts.regular,
     fontSize: normalize(16),
-    color: "#333333",
+    color: Palette.text,
   },
   warningText: {
-    fontFamily: Typography.fonts.regular,
-    fontSize: normalize(12),
-    color: "#FF3B30",
     marginTop: moderateScale(4),
-    marginLeft: moderateScale(4),
+    fontFamily: Typography.fonts.medium,
+    fontSize: normalize(13),
+    color: Palette.danger,
+    marginLeft: moderateScale(18),
   },
 });

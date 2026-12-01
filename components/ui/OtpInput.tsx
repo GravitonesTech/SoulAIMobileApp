@@ -1,3 +1,5 @@
+import { Palette } from "@/constants/theme";
+import { Typography } from "@/constants/Typography";
 import { normalize } from "@/utils/responsive";
 import React, { useRef, useState } from "react";
 import { StyleSheet, TextInput, View } from "react-native";
@@ -9,6 +11,7 @@ export interface OtpInputProps {
 
 export const OtpInput = ({ length = 4, onChange }: OtpInputProps) => {
   const [otp, setOtp] = useState<string[]>(new Array(length).fill(""));
+  const [focusedIndex, setFocusedIndex] = useState<number | null>(null);
   const inputRefs = useRef<TextInput[]>([]);
 
   const handleChange = (text: string, index: number) => {
@@ -87,7 +90,10 @@ export const OtpInput = ({ length = 4, onChange }: OtpInputProps) => {
       {Array(length)
         .fill(0)
         .map((_, index) => (
-          <View key={index} style={styles.box}>
+          <View
+            key={index}
+            style={[styles.box, (focusedIndex === index || !!otp[index]) && styles.boxActive]}
+          >
             <TextInput
               ref={(ref) => {
                 if (ref) inputRefs.current[index] = ref;
@@ -96,7 +102,10 @@ export const OtpInput = ({ length = 4, onChange }: OtpInputProps) => {
               maxLength={length}
               keyboardType="number-pad"
               // placeholder=""
-              placeholderTextColor="#8A8A8E"
+              placeholderTextColor={Palette.textSubtle}
+              selectionColor={Palette.accent}
+              onFocus={() => setFocusedIndex(index)}
+              onBlur={() => setFocusedIndex((cur) => (cur === index ? null : cur))}
               value={otp[index]}
               onChangeText={(text) => handleChange(text, index)}
               onKeyPress={(e) => handleKeyPress(e, index)}
@@ -118,18 +127,22 @@ const styles = StyleSheet.create({
   box: {
     width: BOX_SIZE,
     height: BOX_SIZE,
-    backgroundColor: "rgba(255, 255, 255, 0.9)", // slightly whiter than normal input
+    backgroundColor: Palette.surface,
     borderWidth: 1,
-    borderColor: "rgba(255, 255, 255, 0.65)",
-    borderRadius: normalize(8),
+    borderColor: Palette.borderStrong,
+    borderRadius: normalize(18),
     justifyContent: "center",
     alignItems: "center",
   },
+  boxActive: {
+    borderColor: Palette.accent,
+  },
   input: {
+    fontFamily: Typography.fonts.medium,
     fontSize: normalize(24),
     textAlign: "center",
     textAlignVertical: "center",
-    color: "#333333",
+    color: Palette.text,
     width: "100%",
     height: "100%",
     padding: 0,

@@ -1,7 +1,8 @@
-import { hp, moderateScale, normalize } from "@/utils/responsive";
-import { Feather, MaterialIcons } from "@expo/vector-icons";
+import { IconButton } from "@/components/soul";
+import { FontFamily, Palette, Radius } from "@/constants/theme";
+import { Feather } from "@expo/vector-icons";
 import React from "react";
-import { StyleSheet, TextInput, TouchableOpacity, View } from "react-native";
+import { Pressable, StyleSheet, TextInput, View } from "react-native";
 
 interface TherapistSearchBarProps {
   value: string;
@@ -28,11 +29,13 @@ export const TherapistSearchBar = ({
 }: TherapistSearchBarProps) => {
   return (
     <View style={styles.searchSection}>
-      <View style={[styles.searchBar, (isFocused || showClear) && styles.searchBarActive]}>
-        <Feather name="search" size={normalize(18)} color="#A0A0A0" />
+      <View style={[styles.searchBar, isFocused && styles.searchBarActive]}>
+        <Feather name="search" size={18} color={Palette.textMuted} />
         <TextInput
-          placeholder="Search for a therapist"
-          placeholderTextColor="#A0A0A0"
+          placeholder="Search therapists"
+          placeholderTextColor={Palette.textSubtle}
+          selectionColor={Palette.accent}
+          accessibilityLabel="Search therapists"
           style={styles.searchInput}
           value={value}
           onChangeText={onChangeText}
@@ -42,14 +45,24 @@ export const TherapistSearchBar = ({
           onSubmitEditing={onSubmit}
         />
         {showClear && (
-          <TouchableOpacity onPress={onClear}>
-            <Feather name="x" size={normalize(18)} color="#A0A0A0" />
-          </TouchableOpacity>
+          <Pressable
+            onPress={onClear}
+            hitSlop={12}
+            accessibilityRole="button"
+            accessibilityLabel="Clear search"
+          >
+            <Feather name="x" size={18} color={Palette.textMuted} />
+          </Pressable>
         )}
       </View>
-      <TouchableOpacity style={styles.filterButton} onPress={onFilterPress} activeOpacity={0.7}>
-        <MaterialIcons name="filter-list" size={normalize(24)} color="#333" />
-      </TouchableOpacity>
+      {onFilterPress ? (
+        <IconButton
+          icon="sliders"
+          size={52}
+          accessibilityLabel="Filter therapists"
+          onPress={onFilterPress}
+        />
+      ) : null}
     </View>
   );
 };
@@ -58,33 +71,28 @@ const styles = StyleSheet.create({
   searchSection: {
     flexDirection: "row",
     alignItems: "center",
-    marginTop: hp(1),
-    marginBottom: hp(2.5),
+    gap: 10,
   },
   searchBar: {
     flex: 1,
-    height: hp(6),
-    backgroundColor: "#F2F3F7",
-    borderRadius: normalize(24),
-    borderWidth: 1.5,
-    borderColor: "transparent",
+    height: 52,
+    backgroundColor: Palette.surface,
+    borderRadius: Radius.pill,
+    borderWidth: 1,
+    borderColor: Palette.borderStrong,
     flexDirection: "row",
     alignItems: "center",
-    gap: moderateScale(10),
-    paddingHorizontal: moderateScale(15),
+    gap: 10,
+    paddingHorizontal: 18,
   },
   searchBarActive: {
-    backgroundColor: "#FFF",
-    borderColor: "#3C61DD",
+    borderColor: Palette.accent,
   },
   searchInput: {
     flex: 1,
     height: "100%",
-    fontSize: normalize(14),
-    color: "#000",
-  },
-  filterButton: {
-    marginLeft: moderateScale(12),
-    padding: moderateScale(4),
+    fontFamily: FontFamily.regular,
+    fontSize: 16,
+    color: Palette.text,
   },
 });

@@ -1,9 +1,11 @@
+import { Illustration } from "@/components/illustrations";
+import { TopGlow } from "@/components/soul";
 import { AppButton } from "@/components/ui/AppButton";
+import { Palette, fgA } from "@/constants/theme";
 import { EntryAnimations } from "@/constants/Animations";
 import { Typography } from "@/constants/Typography";
 import { useFadeTransition } from "@/hooks/useFadeTransition";
 import { hp, moderateScale, normalize } from "@/utils/responsive";
-import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
 import React from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
@@ -15,17 +17,21 @@ export default function OnboardingThreeScreen() {
   const { animatedStyle, navigateWithFade } = useFadeTransition(200);
 
   return (
-    <LinearGradient
-      colors={["#FFFFFF", "#E2F4FF"]}
-      start={{ x: 0.1, y: 0.1 }}
-      end={{ x: 1, y: 1 }}
-      style={styles.container}
-    >
+    <View style={styles.container}>
+      <TopGlow height={360} />
       <Animated.View style={[{ flex: 1 }, animatedStyle]}>
         <SafeAreaView style={styles.safeArea}>
           <View style={styles.content}>
             {/* Header */}
             <Animated.View entering={EntryAnimations.header} style={styles.header}>
+              <View style={styles.hero}>
+                <Illustration name="journey" size={normalize(280)} animated />
+              </View>
+              <View style={styles.dots} accessibilityLabel="Step 3 of 3">
+                {[1, 2, 3].map((i) => (
+                  <View key={i} style={[styles.dot, i === 3 && styles.dotActive]} />
+                ))}
+              </View>
               <Text style={styles.title}>Welcome to Soul AI</Text>
               <Text style={styles.subtitle}>
                 Take a personality test to further{"\n"}improve your experience.
@@ -36,7 +42,7 @@ export default function OnboardingThreeScreen() {
             <Animated.View entering={EntryAnimations.formContainer} style={styles.footer}>
               <AppButton
                 title="Let's Talk"
-                onPress={() => navigateWithFade("/chatstarter", { clearStack: true })}
+                onPress={() => navigateWithFade("/today", { clearStack: true })}
                 style={styles.primaryButton}
               />
 
@@ -56,13 +62,37 @@ export default function OnboardingThreeScreen() {
           </View>
         </SafeAreaView>
       </Animated.View>
-    </LinearGradient>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  dots: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: normalize(6),
+  },
+  dot: {
+    width: normalize(6),
+    height: normalize(6),
+    borderRadius: normalize(3),
+    backgroundColor: fgA(0.2),
+  },
+  dotActive: {
+    width: normalize(22),
+    backgroundColor: Palette.accent,
+  },
+  hero: {
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  heroGlow: {
+    position: "absolute",
+  },
   container: {
     flex: 1,
+    backgroundColor: Palette.black,
   },
   safeArea: {
     flex: 1,
@@ -71,24 +101,28 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingHorizontal: moderateScale(28),
     justifyContent: "space-between",
-    paddingVertical: moderateScale(196),
+    paddingTop: hp(8),
+    paddingBottom: hp(4),
   },
   header: {
     alignItems: "center",
+    gap: hp(2.5),
   },
   title: {
-    fontFamily: Typography.fonts.medium,
+    fontFamily: Typography.fonts.regular,
     fontSize: normalize(32),
-    color: "#3C61DD",
+    lineHeight: normalize(38),
+    letterSpacing: -0.5,
+    color: Palette.text,
+    marginBottom: hp(1.5),
     textAlign: "center",
-    marginBottom: hp(2),
   },
   subtitle: {
     fontFamily: Typography.fonts.regular,
     fontSize: normalize(16),
-    color: "#3C61DD",
+    lineHeight: normalize(22),
+    color: Palette.textMuted,
     textAlign: "center",
-    lineHeight: normalize(24),
   },
   footer: {
     width: "100%",
@@ -100,26 +134,25 @@ const styles = StyleSheet.create({
   secondaryButton: {
     width: "100%",
     height: normalize(52),
-    backgroundColor: "#F2F9FF",
     borderWidth: 1,
-    borderColor: "#3C61DD",
-    borderRadius: normalize(12),
     justifyContent: "center",
     alignItems: "center",
     marginBottom: hp(2.5),
+    backgroundColor: Palette.surface,
+    borderColor: Palette.borderStrong,
+    borderRadius: 999,
   },
   secondaryButtonText: {
-    fontFamily: Typography.fonts.medium,
-    fontSize: normalize(18),
-    color: "#3C61DD",
+    fontFamily: Typography.fonts.semibold,
+    fontSize: normalize(16),
+    color: Palette.text,
   },
   footerText: {
-    fontFamily: Typography.fonts.regular,
-    fontSize: normalize(10),
-    color: "#3C61DD",
     textAlign: "center",
     paddingHorizontal: moderateScale(10),
-    lineHeight: normalize(14),
-    opacity: 0.8,
+    fontFamily: Typography.fonts.regular,
+    fontSize: normalize(12),
+    lineHeight: normalize(17),
+    color: Palette.textSubtle,
   },
 });
