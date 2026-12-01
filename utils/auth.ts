@@ -57,10 +57,9 @@ function navigateToCorrectScreen(user: UserProfile) {
 }
 
 /**
- * Stores tokens from a login response, loads the profile and routes the user.
- * Returns false if the response carried no access token.
+ * Stores tokens from a login response. Returns false if it carried no access token.
  */
-async function startSession(data: any): Promise<boolean> {
+async function saveTokens(data: any): Promise<boolean> {
   const accessToken = data?.access_token;
   const refreshToken = data?.refresh_token;
   if (!accessToken) return false;
@@ -69,6 +68,13 @@ async function startSession(data: any): Promise<boolean> {
   if (refreshToken) {
     await storage.setRefreshToken(refreshToken);
   }
+  return true;
+}
+
+/**
+ * Loads the profile for the stored session and routes to onboarding or chat.
+ */
+async function routeAfterLogin() {
   toast.success("Success", "Authenticated successfully!");
 
   const { isAuthenticated, user } = await checkAuth();
@@ -81,6 +87,15 @@ async function startSession(data: any): Promise<boolean> {
     }
     router.replace("/onboarding_one");
   }
+}
+
+/**
+ * Stores tokens from a login response, loads the profile and routes the user.
+ * Returns false if the response carried no access token.
+ */
+async function startSession(data: any): Promise<boolean> {
+  if (!(await saveTokens(data))) return false;
+  await routeAfterLogin();
   return true;
 }
 
@@ -100,20 +115,34 @@ async function loginWithSocialToken(provider: SocialProvider, token: string) {
 }
 
 /**
- * Verifies the phone OTP and, on success, logs the user in
+ * Verifies the phone OTP, saves the user's email on their profile
+ * (the backend relies on email), then routes to onboarding or chat.
  */
-async function verifyMobileOtp(phone: string, otp: string) {
+async function verifyMobileOtp(phone: string, otp: string, email: string) {
   const result = await apiClient.post(ENDPOINTS.auth.verifyMobileOtp, {
     phone: phone.trim(),
     otp,
   });
 
-  if (result.success && (await startSession(result.data))) {
-    return { success: true, data: result.data };
+  if (!result.success || !(await saveTokens(result.data))) {
+    toast.error("Invalid OTP", result.message || "OTP verification failed. Please try again.");
+    return { success: false, error: result.message };
   }
 
-  toast.error("Invalid OTP", result.message || "OTP verification failed. Please try again.");
-  return { success: false, error: result.message };
+  const patchResult = await apiClient.patch(ENDPOINTS.users.me, { email: email.trim() });
+  if (!patchResult.success) {
+    // Without an email the account can't be used, so don't leave a half-finished session
+    await storage.removeAccessToken();
+    await storage.removeRefreshToken();
+    toast.error(
+      "Couldn't save email",
+      patchResult.message || "Please go back, check your email and try again."
+    );
+    return { success: false, error: patchResult.message };
+  }
+
+  await routeAfterLogin();
+  return { success: true, data: result.data };
 }
 
 async function forgotPassword(email: string) {

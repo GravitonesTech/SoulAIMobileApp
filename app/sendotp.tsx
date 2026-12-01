@@ -24,6 +24,7 @@ export default function LoginScreen() {
   const { animatedStyle, navigateWithFade } = useFadeTransition(200);
 
   const [phone, setPhone] = useState("");
+  const [email, setEmail] = useState("");
   const [isLoading, setIsLoading] = useState(false);
 
   // ✅ Validation Function
@@ -41,6 +42,18 @@ export default function LoginScreen() {
       return;
     }
 
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail) {
+      toast.error("Error", "Please enter your email address.");
+      return;
+    }
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(trimmedEmail)) {
+      toast.error("Invalid Email", "Please enter a valid email address.");
+      return;
+    }
+
     setIsLoading(true);
     const result = await AuthService.sendPhoneOtp(phone);
     setIsLoading(false);
@@ -51,7 +64,7 @@ export default function LoginScreen() {
     }
 
     toast.success("OTP Sent", result.message || "A verification code has been sent to your phone.");
-    navigateWithFade(`/verify?phone=${phone}`);
+    navigateWithFade(`/verify?phone=${phone}&email=${encodeURIComponent(trimmedEmail)}`);
   };
 
   return (
@@ -78,6 +91,18 @@ export default function LoginScreen() {
                   value={phone}
                   onChangeText={(text) => setPhone(text.replace(/[^0-9]/g, ""))}
                   maxLength={10}
+                  style={styles.inputMargin}
+                />
+
+                <AppInput
+                  iconName="mail"
+                  placeholder="Email Address*"
+                  keyboardType="email-address"
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  autoComplete="email"
+                  value={email}
+                  onChangeText={setEmail}
                   style={styles.inputMargin}
                 />
 

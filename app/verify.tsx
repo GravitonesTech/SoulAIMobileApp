@@ -24,7 +24,7 @@ const OTP_LENGTH = 4;
 
 export default function VerifyScreen() {
   const router = useRouter();
-  const { phone } = useLocalSearchParams<{ phone: string }>();
+  const { phone, email } = useLocalSearchParams<{ phone: string; email: string }>();
   const { animatedStyle, navigateWithFade, goBackWithFade } = useFadeTransition(200);
   const [otp, setOtp] = useState("");
   const [isResending, setIsResending] = useState(false);
@@ -52,13 +52,13 @@ export default function VerifyScreen() {
       toast.error("Incomplete OTP", `Please enter the ${OTP_LENGTH}-digit OTP.`);
       return;
     }
-    if (!phone) {
-      toast.error("Error", "Phone number missing. Please re-enter your phone number.");
+    if (!phone || !email) {
+      toast.error("Error", "Phone number or email missing. Please re-enter your details.");
       return;
     }
     setIsVerifying(true);
-    // On success AuthService stores the session and navigates to the right screen
-    await AuthService.verifyMobileOtp(phone, otp);
+    // On success AuthService stores the session, saves the email and navigates
+    await AuthService.verifyMobileOtp(phone, otp, email);
     setIsVerifying(false);
   };
 
