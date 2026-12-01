@@ -57,39 +57,62 @@ function navigateToCorrectScreen(user: UserProfile) {
 }
 
 /**
+ * Stores tokens from a login response, loads the profile and routes the user.
+ * Returns false if the response carried no access token.
+ */
+async function startSession(data: any): Promise<boolean> {
+  const accessToken = data?.access_token;
+  const refreshToken = data?.refresh_token;
+  if (!accessToken) return false;
+
+  await storage.setAccessToken(accessToken);
+  if (refreshToken) {
+    await storage.setRefreshToken(refreshToken);
+  }
+  toast.success("Success", "Authenticated successfully!");
+
+  const { isAuthenticated, user } = await checkAuth();
+  if (isAuthenticated && user) {
+    store.dispatch(setCredentials({ user }));
+    navigateToCorrectScreen(user);
+  } else {
+    if (router.canDismiss()) {
+      router.dismissAll();
+    }
+    router.replace("/onboarding_one");
+  }
+  return true;
+}
+
+/**
  * Generic handler to exchange a social provider token for an app token
  */
 async function loginWithSocialToken(provider: SocialProvider, token: string) {
   const body = provider === "google" ? { id_token: token } : { token };
   const result = await apiClient.post(ENDPOINTS.auth.social(provider), body);
 
-  if (result.success && result.data) {
-    const accessToken = result.data.access_token;
-    const refreshToken = result.data.refresh_token;
-
-    if (accessToken) {
-      await storage.setAccessToken(accessToken);
-      if (refreshToken) {
-        await storage.setRefreshToken(refreshToken);
-      }
-      toast.success("Success", "Authenticated successfully!");
-
-      const { isAuthenticated, user } = await checkAuth();
-      if (isAuthenticated && user) {
-        store.dispatch(setCredentials({ user }));
-        navigateToCorrectScreen(user);
-      } else {
-        if (router.canDismiss()) {
-          router.dismissAll();
-        }
-        router.replace("/onboarding_one");
-      }
-
-      return { success: true, data: result.data };
-    }
+  if (result.success && (await startSession(result.data))) {
+    return { success: true, data: result.data };
   }
 
   toast.error("Error", result.message || "Login failed");
+  return { success: false, error: result.message };
+}
+
+/**
+ * Verifies the phone OTP and, on success, logs the user in
+ */
+async function verifyMobileOtp(phone: string, otp: string) {
+  const result = await apiClient.post(ENDPOINTS.auth.verifyMobileOtp, {
+    phone: phone.trim(),
+    otp,
+  });
+
+  if (result.success && (await startSession(result.data))) {
+    return { success: true, data: result.data };
+  }
+
+  toast.error("Invalid OTP", result.message || "OTP verification failed. Please try again.");
   return { success: false, error: result.message };
 }
 
@@ -107,6 +130,10 @@ async function resetPassword(params: { email: string; otp: string; new_password:
 
 async function resendOtp(email: string) {
   return apiClient.post<null>(ENDPOINTS.auth.resendOtp, { email: email.trim() });
+}
+
+async function sendPhoneOtp(phone: string) {
+  return apiClient.post<null>(ENDPOINTS.auth.sendOtp, { phone: phone.trim() });
 }
 
 /**
@@ -136,5 +163,7 @@ export const AuthService = {
   forgotPassword,
   resetPassword,
   resendOtp,
+  sendPhoneOtp,
+  verifyMobileOtp,
   logout,
 };

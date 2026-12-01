@@ -26,6 +26,12 @@ export const ENDPOINTS = {
     /** POST — Resend OTP to email */
     resendOtp: "/auth/resend-otp",
 
+    /** POST — Send login OTP to phone number */
+    sendOtp: "/auth/send-otp",
+
+    /** POST — Verify phone OTP and log in */
+    verifyMobileOtp: "/auth/verify-mobile-otp",
+
     /**
      * POST — Exchange a social provider token for an app token.
      * @param provider - "google" | "apple"

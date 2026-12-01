@@ -3,6 +3,7 @@ import { OtpInput } from "@/components/ui/OtpInput";
 import { Colors } from "@/constants/theme";
 import { Typography } from "@/constants/Typography";
 import { useFadeTransition } from "@/hooks/useFadeTransition";
+import { AuthService } from "@/utils/auth";
 import { hp, moderateScale, normalize } from "@/utils/responsive";
 import { toast } from "@/utils/toast";
 import { LinearGradient } from "expo-linear-gradient";
@@ -19,25 +20,46 @@ import {
 import Animated, { FadeIn } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-const VALID_OTP = "2528";
+const OTP_LENGTH = 4;
 
 export default function VerifyScreen() {
   const router = useRouter();
   const { phone } = useLocalSearchParams<{ phone: string }>();
   const { animatedStyle, navigateWithFade, goBackWithFade } = useFadeTransition(200);
   const [otp, setOtp] = useState("");
+  const [isResending, setIsResending] = useState(false);
+  const [isVerifying, setIsVerifying] = useState(false);
 
-  const handleVerify = () => {
-    if (otp.length < 4) {
-      toast.error("Incomplete OTP", "Please enter the 4-digit OTP.");
+  const handleResend = async () => {
+    if (isResending) return;
+    if (!phone) {
+      toast.error("Error", "Phone number missing. Please re-enter your phone number.");
       return;
     }
-    if (otp !== VALID_OTP) {
-      toast.error("Invalid OTP", "The OTP you entered is incorrect. Please try again.");
+    setIsResending(true);
+    const result = await AuthService.sendPhoneOtp(phone);
+    setIsResending(false);
+    if (result.success) {
+      toast.success("OTP Sent", result.message || "A new verification code has been sent.");
+    } else {
+      toast.error("Error", result.message || "Unable to resend OTP. Please try again.");
+    }
+  };
+
+  const handleVerify = async () => {
+    if (isVerifying) return;
+    if (otp.length < OTP_LENGTH) {
+      toast.error("Incomplete OTP", `Please enter the ${OTP_LENGTH}-digit OTP.`);
       return;
     }
-    // ✅ OTP correct → proceed
-    navigateWithFade("/language", { replace: true });
+    if (!phone) {
+      toast.error("Error", "Phone number missing. Please re-enter your phone number.");
+      return;
+    }
+    setIsVerifying(true);
+    // On success AuthService stores the session and navigates to the right screen
+    await AuthService.verifyMobileOtp(phone, otp);
+    setIsVerifying(false);
   };
 
   const getMaskedPhone = () => {
@@ -67,15 +89,22 @@ export default function VerifyScreen() {
 
               {/* OTP Input Form */}
               <Animated.View entering={FadeIn.duration(400)} style={styles.formContainer}>
-                <OtpInput length={4} onChange={setOtp} />
+                <OtpInput length={OTP_LENGTH} onChange={setOtp} />
 
-                <AppButton title="Verify" style={styles.verifyBtnMargin} onPress={handleVerify} />
+                <AppButton
+                  title="Verify"
+                  style={styles.verifyBtnMargin}
+                  onPress={handleVerify}
+                  isLoading={isVerifying}
+                />
               </Animated.View>
 
               {/* Resend Link */}
               <Animated.View entering={FadeIn.duration(400)} style={styles.resendContainer}>
-                <TouchableOpacity activeOpacity={0.7}>
-                  <Text style={styles.resendText}>Resend Verification Code</Text>
+                <TouchableOpacity activeOpacity={0.7} onPress={handleResend} disabled={isResending}>
+                  <Text style={styles.resendText}>
+                    {isResending ? "Sending..." : "Resend Verification Code"}
+                  </Text>
                 </TouchableOpacity>
               </Animated.View>
 

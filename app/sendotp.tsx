@@ -4,6 +4,7 @@ import { EntryAnimations } from "@/constants/Animations";
 import { Colors } from "@/constants/theme";
 import { Typography } from "@/constants/Typography";
 import { useFadeTransition } from "@/hooks/useFadeTransition";
+import { AuthService } from "@/utils/auth";
 import { hp, moderateScale, normalize } from "@/utils/responsive";
 import { toast } from "@/utils/toast";
 import { LinearGradient } from "expo-linear-gradient";
@@ -23,9 +24,11 @@ export default function LoginScreen() {
   const { animatedStyle, navigateWithFade } = useFadeTransition(200);
 
   const [phone, setPhone] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
 
   // ✅ Validation Function
-  const handleLogin = () => {
+  const handleLogin = async () => {
+    if (isLoading) return;
     const phoneRegex = /^[0-9]{10}$/;
 
     if (!phone.trim()) {
@@ -38,7 +41,16 @@ export default function LoginScreen() {
       return;
     }
 
-    // ✅ If valid → proceed
+    setIsLoading(true);
+    const result = await AuthService.sendPhoneOtp(phone);
+    setIsLoading(false);
+
+    if (!result.success) {
+      toast.error("Error", result.message || "Unable to send OTP. Please try again.");
+      return;
+    }
+
+    toast.success("OTP Sent", result.message || "A verification code has been sent to your phone.");
     navigateWithFade(`/verify?phone=${phone}`);
   };
 
@@ -69,7 +81,12 @@ export default function LoginScreen() {
                   style={styles.inputMargin}
                 />
 
-                <AppButton title="Continue" style={styles.signInBtnMargin} onPress={handleLogin} />
+                <AppButton
+                  title="Continue"
+                  style={styles.signInBtnMargin}
+                  onPress={handleLogin}
+                  isLoading={isLoading}
+                />
               </Animated.View>
 
               {/* Bottom Link */}
