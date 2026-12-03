@@ -37,7 +37,7 @@ import {
   View,
 } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { goBack } from "@/utils/navigation";
 
 const CHAT_STARTERS = [
@@ -210,6 +210,7 @@ export default function ChatScreen({ embedded = false }: { embedded?: boolean } 
   const activeTherapyShort = (approach?.short ?? selected_therapy ?? "").toLowerCase();
   const activeTherapyName = approach?.name ?? therapy ?? "Supportive Therapy";
   const isKeyboardVisible = useKeyboardVisibility();
+  const insets = useSafeAreaInsets();
   const scrollViewRef = useRef<ScrollView>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
   const isNewSessionRef = useRef(false);
@@ -639,7 +640,7 @@ export default function ChatScreen({ embedded = false }: { embedded?: boolean } 
 
   return (
     <View style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
+      <SafeAreaView style={styles.safeArea} edges={embedded ? ["top", "left", "right"] : undefined}>
         <KeyboardAvoidingView
           style={styles.flex1}
           behavior={Platform.OS === "ios" ? "padding" : isKeyboardVisible ? "height" : undefined}
@@ -675,7 +676,7 @@ export default function ChatScreen({ embedded = false }: { embedded?: boolean } 
                 </View>
               ) : messages.length === 0 ? (
                 <View style={styles.emptyStateContainer}>
-                  <Illustration name="chat" size={200} animated />
+                  <Illustration name="chat" size={embedded ? 140 : 200} animated />
                   <Text style={styles.emptyStateTitle}>I&apos;m here for you</Text>
                   <Text style={styles.emptyStateText}>
                     Say anything that&apos;s on your mind — or start with one of these.
@@ -799,7 +800,7 @@ export default function ChatScreen({ embedded = false }: { embedded?: boolean } 
               disabled={isHistoryLoading || isSoundHealingLoading || isStale}
             />
             {/* Talk tab: leave room for the floating tab bar (it hides while typing) */}
-            {embedded && !isKeyboardVisible && <View style={{ height: 84 }} />}
+            {embedded && !isKeyboardVisible && <View style={{ height: 64 + Math.max(insets.bottom - 8, 14) - 10 }} />}
           </Animated.View>
         </KeyboardAvoidingView>
       </SafeAreaView>
