@@ -15,6 +15,8 @@ import { haptics } from "@/utils/haptics";
 import { setAppReady } from "@/utils/notificationService";
 import { Feather } from "@expo/vector-icons";
 import { useFocusEffect, useRouter } from "expo-router";
+import { QuestionCard } from "@/components/profile/QuestionCard";
+import { QuestionCardData, profileFacts } from "@/utils/profileFacts";
 import React, { useCallback, useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
@@ -155,6 +157,20 @@ export default function TodayScreen() {
       setNextAppointment(null);
     }
   }, []);
+
+  // Server decides if now is a good moment (max 1 a day, never after a low mood check).
+  const [question, setQuestion] = useState<QuestionCardData | null>(null);
+  useFocusEffect(
+    useCallback(() => {
+      let alive = true;
+      profileFacts.nextQuestion("today").then((res) => {
+        if (alive && res.success) setQuestion(res.data ?? null);
+      });
+      return () => {
+        alive = false;
+      };
+    }, []),
+  );
 
   useFocusEffect(
     useCallback(() => {
@@ -306,6 +322,15 @@ export default function TodayScreen() {
           style={{ alignSelf: "flex-start", marginTop: 2 }}
         />
       </Card>
+
+      {/* One gentle "getting to know you" question, when it's a good moment */}
+      {question && (
+        <QuestionCard
+          key={question.key}
+          item={question}
+          onDone={() => setQuestion(null)}
+        />
+      )}
 
       {/* For you today */}
       <View style={{ gap: 12 }}>

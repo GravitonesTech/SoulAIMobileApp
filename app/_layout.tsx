@@ -137,6 +137,7 @@ export default function RootLayout() {
             <Stack.Screen name="voice-call" options={{ headerShown: false, gestureEnabled: false, animation: "fade" }} />
             <Stack.Screen name="life-moments" options={{ headerShown: false }} />
             <Stack.Screen name="memory" options={{ headerShown: false }} />
+            <Stack.Screen name="about-you" options={{ headerShown: false }} />
             <Stack.Screen
               name="personalize"
               options={{ headerShown: false, presentation: "modal", animation: "slide_from_bottom" }}

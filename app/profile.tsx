@@ -481,6 +481,12 @@ export default function ProfileScreen() {
           <Group title="From your chats">
             <Row icon="bookmark" label="My notes" subtitle="Messages you saved from Soul" onPress={() => router.push("/notes" as any)} />
             <Row
+              icon="user"
+              label="About you"
+              subtitle="Your work, routines and interests, so Soul knows you"
+              onPress={() => router.push("/about-you" as any)}
+            />
+            <Row
               icon="cpu"
               label="What Soul remembers"
               subtitle="See, edit or delete Soul's notes about you"
