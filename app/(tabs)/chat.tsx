@@ -1,4 +1,6 @@
 import { TherapistMatch, TherapistMatches } from "@/components/chat/TherapistMatches";
+import { ApproachPicker } from "@/components/chat/ApproachPicker";
+import { Therapy } from "@/types/therapy";
 import { ReminderSetCard, SoulReminder } from "@/components/chat/SoulReminders";
 import { ChatBubble } from "@/components/chat/ChatBubble";
 import { ChatInput } from "@/components/chat/ChatInput";
@@ -165,7 +167,8 @@ async function revealLikeTyping(
   }
 }
 
-export default function ChatScreen() {
+/** embedded: rendered by the Talk tab, which always opens straight into a fresh chat. */
+export default function ChatScreen({ embedded = false }: { embedded?: boolean } = {}) {
   const router = useRouter();
   const hasToneSet = useAppSelector((st) => (st.auth.user?.response_styles?.length ?? 0) > 0);
   const {
@@ -201,6 +204,11 @@ export default function ChatScreen() {
   const [afterSheet, setAfterSheet] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const isRealSession = !!sessionId && isNaN(Number(sessionId));
+  // Approach switched mid-chat (kept locally so the conversation isn't reloaded).
+  const [approach, setApproach] = useState<{ name: string; short: string } | null>(null);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const activeTherapyShort = (approach?.short ?? selected_therapy ?? "").toLowerCase();
+  const activeTherapyName = approach?.name ?? therapy ?? "Supportive Therapy";
   const isKeyboardVisible = useKeyboardVisibility();
   const scrollViewRef = useRef<ScrollView>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
@@ -284,6 +292,7 @@ export default function ChatScreen() {
       setInputText("");
       isNewSessionRef.current = false;
       prevSessionIdRef.current = sessionId;
+      setApproach(null);
       setMood({});
       setMoodSkipped(false);
       if (sessionId && isNaN(Number(sessionId))) {
@@ -370,7 +379,7 @@ export default function ChatScreen() {
       session_id: sessionId || "",
       user_input: trimmed,
       selected_model: "claude",
-      selected_therapy: selected_therapy?.toLowerCase() || "",
+      selected_therapy: activeTherapyShort,
     };
 
     // ── 1. Get the reply (streamed), then reveal it like a person texting ──
@@ -503,7 +512,34 @@ export default function ChatScreen() {
     );
   };
 
-  const handleNewChatPress = async () => {
+  const handleNewChatPress = () => startSession();
+
+  // Talk tab: open straight into a new chat.
+  const startedRef = useRef(false);
+  useEffect(() => {
+    if (embedded && !sessionId && !startedRef.current) {
+      startedRef.current = true;
+      startSession();
+    }
+  }, [embedded, sessionId]);
+
+  const pickApproach = (t: Therapy) => {
+    setPickerOpen(false);
+    const short = (t.short_name || "supportive").toLowerCase();
+    if (short === activeTherapyShort) return;
+    if (!messages.some((m) => m.role === "user")) {
+      startSession(short, t.name); // nothing said yet: start fresh with the new greeting
+    } else {
+      setApproach({ name: t.name, short });
+      toast.success(`Switched to ${t.name}`, "Soul will carry on in this style.");
+    }
+  };
+
+  /** Start a fresh chat in place (Talk tab, "New chat", or picking an approach before talking). */
+  const startSession = async (therapyShort = "supportive", therapyName = "Supportive Therapy") => {
+    if (isRealSession && sessionId && messages.some((m) => m.role === "user")) {
+      soulChat.refreshMemory(sessionId).catch(() => {});
+    }
     if (abortControllerRef.current) {
       abortControllerRef.current.abort();
       abortControllerRef.current = null;
@@ -516,7 +552,7 @@ export default function ChatScreen() {
 
     try {
       const response = await apiClient.post(ENDPOINTS.chat.sessions, {
-        therapy_type: "supportive",
+        therapy_type: therapyShort,
         title: "New Chat",
       });
       if (response.success && response.data?.session_id) {
@@ -524,6 +560,8 @@ export default function ChatScreen() {
           sessionId: response.data.session_id,
           greetingMessage: response.data.greeting_message || "",
           isNewSession: "true",
+          selected_therapy: therapyShort,
+          therapy: therapyName,
         });
       } else {
         router.setParams({
@@ -609,10 +647,12 @@ export default function ChatScreen() {
           <Animated.View style={styles.flex1} entering={FadeIn.duration(200)}>
             {/* Header */}
             <AppHeader
-              onLeftPress={handleBack}
-              title={showNewChatButton !== "true" ? (therapy ? therapy : undefined) : undefined}
-              showBadge={showNewChatButton !== "true" ? true : false}
-              onNewChatPress={showNewChatButton === "true" ? handleNewChatPress : undefined}
+              leftIcon={embedded ? "clock" : "arrow-left"}
+              onLeftPress={embedded ? () => router.push("/conversations" as any) : handleBack}
+              title={embedded || approach ? activeTherapyName.replace(/\s*therapy$/i, "") : showNewChatButton !== "true" ? (therapy ? therapy : undefined) : undefined}
+              showBadge={embedded || approach ? true : showNewChatButton !== "true"}
+              onTitlePress={() => setPickerOpen(true)}
+              onNewChatPress={embedded || showNewChatButton === "true" ? handleNewChatPress : undefined}
               // isNewChatDisabled={isAnimating || isLoading}
               animateTitle={true}
             />
@@ -686,7 +726,7 @@ export default function ChatScreen() {
                     isHuman={m.isHuman && !m.therapistMatches?.length}
                     sessionId={sessionId}
                     therapy={therapy}
-                    selected_therapy={selected_therapy}
+                    selected_therapy={activeTherapyShort || selected_therapy}
                     showNewChatButton={showNewChatButton}
                     onAnimationComplete={
                       index === messages.length - 1 ? () => setIsAnimating(false) : undefined
@@ -758,9 +798,17 @@ export default function ChatScreen() {
               onStop={handleStop}
               disabled={isHistoryLoading || isSoundHealingLoading || isStale}
             />
+            {/* Talk tab: leave room for the floating tab bar (it hides while typing) */}
+            {embedded && !isKeyboardVisible && <View style={{ height: 84 }} />}
           </Animated.View>
         </KeyboardAvoidingView>
       </SafeAreaView>
+      <ApproachPicker
+        visible={pickerOpen}
+        current={activeTherapyShort || "supportive"}
+        onPick={pickApproach}
+        onClose={() => setPickerOpen(false)}
+      />
       <MoodAfterSheet
         visible={afterSheet}
         before={mood.before}

@@ -23,6 +23,8 @@ interface AppHeaderProps {
   isNewChatDisabled?: boolean;
   rightContent?: React.ReactNode;
   animateTitle?: boolean;
+  /** Makes the title tappable (e.g. to switch the chat approach); shows a small chevron. */
+  onTitlePress?: () => void;
 }
 
 export const AppHeader = ({
@@ -38,6 +40,7 @@ export const AppHeader = ({
   isNewChatDisabled = false,
   rightContent,
   animateTitle = false,
+  onTitlePress,
 }: AppHeaderProps) => {
   const router = useRouter();
   const navigation = useNavigation();
@@ -79,11 +82,19 @@ export const AppHeader = ({
             style={styles.animatedTitleContainer}
           >
             {showBadge ? (
-              <View style={[styles.badge, { flexShrink: 1, maxWidth: wp(60) }]}>
+              <TouchableOpacity
+                disabled={!onTitlePress}
+                onPress={onTitlePress}
+                activeOpacity={0.75}
+                accessibilityRole={onTitlePress ? "button" : undefined}
+                accessibilityLabel={onTitlePress ? `${title}. Change approach` : undefined}
+                style={[styles.badge, { flexShrink: 1, maxWidth: wp(60), flexDirection: "row", alignItems: "center", gap: 6 }]}
+              >
                 <Text style={styles.badgeText} numberOfLines={1} ellipsizeMode="tail">
                   {title}
                 </Text>
-              </View>
+                {onTitlePress && <Feather name="chevron-down" size={normalize(14)} color={Palette.textMuted} />}
+              </TouchableOpacity>
             ) : (
               <Text
                 style={[styles.headerTitle, { color: titleColor, flexShrink: 1, maxWidth: wp(60) }]}
