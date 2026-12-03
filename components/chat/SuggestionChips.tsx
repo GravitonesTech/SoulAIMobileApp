@@ -3,12 +3,12 @@ import { FontFamily, Palette, Radius } from "@/constants/theme";
 import { haptics } from "@/utils/haptics";
 import React from "react";
 import { Pressable, ScrollView, StyleSheet, Text } from "react-native";
-import Animated, { FadeInDown } from "react-native-reanimated";
+import Animated, { FadeInDown, FadeOut } from "react-native-reanimated";
 
 export function SuggestionChips({ items, onPick }: { items: string[]; onPick: (text: string) => void }) {
   if (!items.length) return null;
   return (
-    <Animated.View entering={FadeInDown.duration(220)}>
+    <Animated.View entering={FadeInDown.duration(220)} exiting={FadeOut.duration(160)}>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row} keyboardShouldPersistTaps="handled">
         {items.map((s) => (
           <Pressable

@@ -660,7 +660,7 @@ export default function ChatScreen() {
                     <ExerciseCard kind={m.exercise} onDone={idle ? (t) => handleSend(t) : undefined} />
                   )}
                   {m.role === "assistant" && m.offerCheckin && isRealSession && <CheckInOffer sessionId={sessionId} />}
-                  {index === lastAssistantIdx && index === messages.length - 1 && idle && !!m.suggestions?.length && (
+                  {index === lastAssistantIdx && index === messages.length - 1 && idle && !inputText.trim() && !!m.suggestions?.length && (
                     <SuggestionChips items={m.suggestions} onPick={(t) => handleSend(t)} />
                   )}
                   </React.Fragment>
