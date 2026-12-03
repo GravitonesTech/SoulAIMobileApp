@@ -18,6 +18,7 @@ import React, { useMemo, useState } from "react";
 import { Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { goBack } from "@/utils/navigation";
+import { SoulRemindersList } from "@/components/chat/SoulReminders";
 
 const PRESETS = [
   { label: "Morning", time: "08:00" },
@@ -159,6 +160,8 @@ export default function RemindersScreen() {
               </>
             )}
           </View>
+
+          <SoulRemindersList />
 
           <Text style={styles.note}>Times follow your phone&apos;s timezone ({timezone}).</Text>
         </ScrollView>

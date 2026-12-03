@@ -33,6 +33,7 @@ const TYPE_STYLE: Record<string, { icon: FeatherName; tint: string }> = {
   BOOKING: { icon: "calendar", tint: Palette.accentFg },
   REMINDER: { icon: "clock", tint: Palette.accentFg },
   SOUL_CHECKIN: { icon: "heart", tint: Palette.accentFg },
+  SOUL_REMINDER: { icon: "bell", tint: Palette.accentFg },
   FEEDBACK: { icon: "star", tint: Palette.accentFg },
   REVIEW: { icon: "star", tint: Palette.accentFg },
   CANCELLATION: { icon: "x-circle", tint: Palette.sos },

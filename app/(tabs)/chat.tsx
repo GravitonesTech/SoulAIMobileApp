@@ -1,4 +1,5 @@
 import { TherapistMatch, TherapistMatches } from "@/components/chat/TherapistMatches";
+import { ReminderSetCard, SoulReminder } from "@/components/chat/SoulReminders";
 import { ChatBubble } from "@/components/chat/ChatBubble";
 import { ChatInput } from "@/components/chat/ChatInput";
 import { ChatQuickActions } from "@/components/chat/ChatQuickActions";
@@ -65,6 +66,7 @@ type ChatMessage = {
   exercise?: ExerciseKind | null;
   offerCheckin?: boolean;
   therapistMatches?: TherapistMatch[];
+  remindersSet?: SoulReminder[];
 };
 
 /** Extra fields the chat API returns with each reply. */
@@ -74,6 +76,7 @@ const extrasFrom = (d: any) => ({
   exercise: d?.exercise === "grounding" || d?.exercise === "breathing" ? d.exercise : null,
   offerCheckin: !!d?.offer_checkin,
   therapistMatches: Array.isArray(d?.therapist_matches) ? (d.therapist_matches as TherapistMatch[]) : [],
+  remindersSet: Array.isArray(d?.reminders_set) ? (d.reminders_set as SoulReminder[]) : [],
 });
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -222,6 +225,7 @@ export default function ChatScreen() {
               turnIndex: index,
               rating: item.feedback?.rating ?? null,
               therapistMatches: Array.isArray(item.therapist_matches) ? item.therapist_matches : [],
+              remindersSet: Array.isArray(item.reminders_set) ? item.reminders_set : [],
             });
           }
         });
@@ -653,6 +657,8 @@ export default function ChatScreen() {
                       Seen
                     </Animated.Text>
                   )}
+                  {m.role === "assistant" &&
+                    m.remindersSet?.map((r) => <ReminderSetCard key={r.id} reminder={r} />)}
                   {m.role === "assistant" && !!m.therapistMatches?.length && (
                     <TherapistMatches matches={m.therapistMatches} />
                   )}

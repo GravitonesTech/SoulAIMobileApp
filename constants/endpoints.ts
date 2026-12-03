@@ -84,6 +84,9 @@ export const ENDPOINTS = {
     savedNote: (id: number | string) => `/users/wellness/notes/${id}`,
     /** Mood check-ins (1-10, e.g. before/after a chat): GET (?session_id=) / POST */
     moodChecks: "/users/wellness/mood-checks",
+    /** GET / DELETE — reminders Soul set (water, breaks, sleep…) */
+    soulReminders: "/users/wellness/reminders",
+    soulReminder: (id: number) => `/users/wellness/reminders/${id}`,
     /** "Check on me later": GET pending / POST schedule */
     checkins: "/users/wellness/checkins",
     /** DELETE — cancel a scheduled check-in */
