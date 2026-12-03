@@ -67,6 +67,8 @@ type ChatMessage = {
   offerCheckin?: boolean;
   therapistMatches?: TherapistMatch[];
   remindersSet?: SoulReminder[];
+  /** When it was sent (ms). Shown WhatsApp-style; drives the date separators. */
+  at?: number;
 };
 
 /** Extra fields the chat API returns with each reply. */
@@ -78,6 +80,35 @@ const extrasFrom = (d: any) => ({
   therapistMatches: Array.isArray(d?.therapist_matches) ? (d.therapist_matches as TherapistMatch[]) : [],
   remindersSet: Array.isArray(d?.reminders_set) ? (d.reminders_set as SoulReminder[]) : [],
 });
+
+/** Server times are UTC; strings without an offset get one. */
+const parseServerTime = (s?: string | null): number | undefined => {
+  if (!s) return undefined;
+  const t = Date.parse(/[zZ]|[+-]\d\d:?\d\d$/.test(s) ? s : `${s}Z`);
+  return isNaN(t) ? undefined : t;
+};
+
+/** Message time from its own stamp, or from an id like m-<ms>-a / sh-<ms>. */
+const timeOf = (m: { at?: number; id: string }) => {
+  if (m.at) return m.at;
+  const n = Number(m.id.match(/(\d{12,})/)?.[1]);
+  return n || undefined;
+};
+
+const clock = (t: number) =>
+  new Date(t).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }).replace(/\s?([ap])\.?m\.?/i, (_, x) => ` ${x.toUpperCase()}M`);
+
+/** "Today", "Yesterday", a weekday within the last week, else "12 Nov 2026". */
+const dayLabel = (t: number) => {
+  const d = new Date(t);
+  const start = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const days = Math.round((start(new Date()) - start(d)) / 86400000);
+  if (days === 0) return "Today";
+  if (days === 1) return "Yesterday";
+  if (days > 1 && days < 7) return d.toLocaleDateString(undefined, { weekday: "long" });
+  return d.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+};
+const sameDay = (a: number, b: number) => new Date(a).toDateString() === new Date(b).toDateString();
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -194,6 +225,7 @@ export default function ChatScreen() {
             role: "assistant",
             text: greeting,
             shouldAnimate: false,
+            at: parseServerTime(response.data.created_at) ?? parseServerTime(history[0]?.timestamp),
           });
         }
 
@@ -204,6 +236,7 @@ export default function ChatScreen() {
               role: "user",
               text: item.user_input,
               shouldAnimate: false,
+              at: parseServerTime(item.timestamp),
             });
           }
 
@@ -220,6 +253,7 @@ export default function ChatScreen() {
               role: "assistant",
               text: responseText || "",
               shouldAnimate: false,
+              at: parseServerTime(item.timestamp),
               recommendedSound: recommendedSound,
               isHuman: isHuman,
               turnIndex: index,
@@ -315,6 +349,7 @@ export default function ChatScreen() {
       id: `m-${Date.now()}-u`,
       role: "user",
       text: trimmed,
+      at: Date.now(),
     };
 
     setMessages((prev) => [...prev, userMessage]);
@@ -368,11 +403,12 @@ export default function ChatScreen() {
               role: "assistant",
               text: fullText,
               shouldAnimate: false,
+              at: Date.now(),
               recommendedSound: final?.recommended_sound || null,
               isHuman: final?.is_human || false,
               ...extrasFrom(final),
             }
-          : { id: streamId, role: "assistant", text: shownText, shouldAnimate: false };
+          : { id: streamId, role: "assistant", text: shownText, shouldAnimate: false, at: Date.now() };
         setMessages((prev) =>
           prev.some((m) => m.id === streamId)
             ? prev.map((m) => (m.id === streamId ? msg : m))
@@ -630,11 +666,21 @@ export default function ChatScreen() {
                   )}
                 </View>
               ) : (
-                messages.map((m, index) => (
+                messages.map((m, index) => {
+                  const t = timeOf(m);
+                  const prevT = index > 0 ? timeOf(messages[index - 1]) : undefined;
+                  const newDay = !!t && (!prevT || !sameDay(t, prevT));
+                  return (
                   <React.Fragment key={m.id}>
+                  {newDay && (
+                    <View style={styles.dayChipRow}>
+                      <Text style={styles.dayChip}>{dayLabel(t!)}</Text>
+                    </View>
+                  )}
                   <ChatBubble
                     role={m.role}
                     text={m.text}
+                    time={t ? clock(t) : undefined}
                     shouldAnimate={m.shouldAnimate}
                     recommendedSound={m.recommendedSound}
                     isHuman={m.isHuman && !m.therapistMatches?.length}
@@ -670,7 +716,8 @@ export default function ChatScreen() {
                     <SuggestionChips items={m.suggestions} onPick={(t) => handleSend(t)} />
                   )}
                   </React.Fragment>
-                ))
+                  );
+                })
               )}
 
               {isLoading && typingVisible && <TypingIndicator />}
@@ -736,6 +783,19 @@ export default function ChatScreen() {
   );
 }
 const styles = StyleSheet.create({
+  dayChipRow: { alignItems: "center", marginVertical: 10 },
+  dayChip: {
+    fontFamily: FontFamily.medium,
+    fontSize: 12,
+    color: Palette.textMuted,
+    backgroundColor: Palette.surface,
+    borderWidth: 1,
+    borderColor: Palette.border,
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+    borderRadius: 999,
+    overflow: "hidden",
+  },
   seen: {
     alignSelf: "flex-end",
     marginTop: -6,

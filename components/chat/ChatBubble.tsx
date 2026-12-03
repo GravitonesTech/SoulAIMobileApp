@@ -30,6 +30,8 @@ interface ChatBubbleProps {
   senderName?: string;
   /** Show helpful / save / read-aloud actions under this reply (Soul chat only). */
   actions?: { id: string; turnIndex?: number; rating?: "up" | "down" | null };
+  /** Sent time, e.g. "9:42 PM", shown inside the bubble like WhatsApp. */
+  time?: string;
 }
 
 export const ChatBubble = ({
@@ -45,6 +47,7 @@ export const ChatBubble = ({
   showNewChatButton,
   senderName,
   actions,
+  time,
 }: ChatBubbleProps) => {
   const router = useRouter();
   const isUser = role === "user";
@@ -90,6 +93,7 @@ export const ChatBubble = ({
       <View style={[styles.bubbleRow, styles.bubbleRowRight]}>
         <View style={[styles.bubble, styles.userBubble]}>
           <Text style={[styles.bubbleText, styles.userText]}>{renderFormattedText(text)}</Text>
+          {!!time && <Text style={[styles.time, styles.timeUser]}>{time}</Text>}
         </View>
       </View>
     );
@@ -132,6 +136,9 @@ export const ChatBubble = ({
                     </View>
                   )}
                   <Text style={[styles.bubbleText, styles.assistantText]}>{renderFormattedText(part)}</Text>
+                  {!!time && i === all.length - 1 && displayedText.length >= text.length && (
+                    <Text style={styles.time}>{time}</Text>
+                  )}
                 </View>
               ))
           : null}
@@ -174,6 +181,15 @@ export const ChatBubble = ({
 };
 
 const styles = StyleSheet.create({
+  time: {
+    alignSelf: "flex-end",
+    marginTop: 4,
+    marginBottom: -4,
+    fontFamily: FontFamily.regular,
+    fontSize: 11,
+    color: Palette.textSubtle,
+  },
+  timeUser: { color: "rgba(17,20,13,0.55)" },
   bubbleRow: {
     flexDirection: "row",
     marginBottom: 12,
