@@ -1,7 +1,14 @@
+import { TherapistMatch, TherapistMatches } from "@/components/chat/TherapistMatches";
 import { ChatBubble } from "@/components/chat/ChatBubble";
 import { ChatInput } from "@/components/chat/ChatInput";
 import { ChatQuickActions } from "@/components/chat/ChatQuickActions";
 import { TypingIndicator } from "@/components/chat/TypingIndicator";
+import { CheckInOffer } from "@/components/chat/CheckInOffer";
+import { ExerciseCard } from "@/components/chat/ExerciseCard";
+import { MoodAfterSheet, MoodScale } from "@/components/chat/MoodCheck";
+import { ShareSummarySheet } from "@/components/chat/ShareSummarySheet";
+import { SuggestionChips } from "@/components/chat/SuggestionChips";
+import { ExerciseKind, soulChat } from "@/utils/soulChat";
 import { AppHeader } from "@/components/ui/AppHeader";
 import { ENDPOINTS } from "@/constants/endpoints";
 import { FontFamily, Palette } from "@/constants/theme";
@@ -28,6 +35,7 @@ import {
 } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { goBack } from "@/utils/navigation";
 
 const CHAT_STARTERS = [
   "I'm feeling anxious today",
@@ -51,7 +59,77 @@ type ChatMessage = {
   shouldAnimate?: boolean;
   recommendedSound?: RecommendedSound | null;
   isHuman?: boolean;
+  turnIndex?: number;
+  rating?: "up" | "down" | null;
+  suggestions?: string[];
+  exercise?: ExerciseKind | null;
+  offerCheckin?: boolean;
+  therapistMatches?: TherapistMatch[];
 };
+
+/** Extra fields the chat API returns with each reply. */
+const extrasFrom = (d: any) => ({
+  turnIndex: typeof d?.turn_index === "number" ? d.turn_index : undefined,
+  suggestions: Array.isArray(d?.suggested_replies) ? d.suggested_replies : [],
+  exercise: d?.exercise === "grounding" || d?.exercise === "breathing" ? d.exercise : null,
+  offerCheckin: !!d?.offer_checkin,
+  therapistMatches: Array.isArray(d?.therapist_matches) ? (d.therapist_matches as TherapistMatch[]) : [],
+});
+
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * Timing that feels like a person on the other end:
+ *  - readDelay: Soul "reads" your message first (then it shows as Seen and typing starts).
+ *  - typingTime: a quick thumb-typist, ~10 characters a second, with natural variation, capped so
+ *    nobody waits too long.
+ */
+const readDelay = (userText: string) => Math.min(2600, 700 + userText.length * 12) * (0.8 + Math.random() * 0.4);
+const typingTime = (text: string) => {
+  const jitter = 0.85 + Math.random() * 0.3;
+  return Math.min(9000, Math.max(1600, (500 + text.length * 95) * jitter));
+};
+
+/**
+ * Reveal a reply bubble by bubble after Soul has "read" the message. Typing shows while each
+ * bubble is written, with a short pause in long ones, and a beat between bubbles.
+ */
+async function revealLikeTyping(
+  parts: string[],
+  readUntil: number,
+  controller: AbortController,
+  setTyping: (on: boolean) => void,
+  show: (shownText: string, isLast: boolean) => void,
+) {
+  if (!parts.length) {
+    show("", true);
+    return;
+  }
+  const startTyping = Math.max(readUntil, Date.now());
+  for (let i = 0; i < parts.length; i++) {
+    const typeFor = typingTime(parts[i]);
+    // First bubble: typing began when reading ended (the server time counts as typing time).
+    const due = (i === 0 ? startTyping : Date.now()) + typeFor;
+    if (i > 0) {
+      setTyping(false);
+      await wait(500 + Math.random() * 700); // a beat before the next text
+      setTyping(true);
+    }
+    if (typeFor > 5000 && Math.random() < 0.5) {
+      // People pause while typing a longer message.
+      await wait(Math.max(0, due - Date.now()) * 0.5);
+      setTyping(false);
+      await wait(700 + Math.random() * 600);
+      setTyping(true);
+    }
+    const left = due - Date.now();
+    if (left > 0) await wait(left);
+    if (controller.signal.aborted) return;
+    setTyping(false);
+    haptics.light();
+    show(parts.slice(0, i + 1).join("\n\n"), i === parts.length - 1);
+  }
+}
 
 export default function ChatScreen() {
   const router = useRouter();
@@ -79,7 +157,16 @@ export default function ChatScreen() {
   const [isLoading, setIsLoading] = useState(false);
   const [isHistoryLoading, setIsHistoryLoading] = useState(false);
   const [isAnimating, setIsAnimating] = useState(false);
+  // Human feel: the typing dots appear only after Soul has "read" the message; "Seen" marks it.
+  const [typingVisible, setTypingVisible] = useState(false);
+  const [seenId, setSeenId] = useState<string | null>(null);
   const [isSoundHealingLoading, setIsSoundHealingLoading] = useState(false);
+  // Mood before / after this chat, and the share sheet
+  const [mood, setMood] = useState<{ before?: number; after?: number }>({});
+  const [moodSkipped, setMoodSkipped] = useState(false);
+  const [afterSheet, setAfterSheet] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
+  const isRealSession = !!sessionId && isNaN(Number(sessionId));
   const isKeyboardVisible = useKeyboardVisibility();
   const scrollViewRef = useRef<ScrollView>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
@@ -132,6 +219,9 @@ export default function ChatScreen() {
               shouldAnimate: false,
               recommendedSound: recommendedSound,
               isHuman: isHuman,
+              turnIndex: index,
+              rating: item.feedback?.rating ?? null,
+              therapistMatches: Array.isArray(item.therapist_matches) ? item.therapist_matches : [],
             });
           }
         });
@@ -156,6 +246,11 @@ export default function ChatScreen() {
       setInputText("");
       isNewSessionRef.current = false;
       prevSessionIdRef.current = sessionId;
+      setMood({});
+      setMoodSkipped(false);
+      if (sessionId && isNaN(Number(sessionId))) {
+        soulChat.moodForSession(sessionId).then(setMood).catch(() => {});
+      }
     }
 
     if (isNewSession === "true") {
@@ -223,6 +318,14 @@ export default function ChatScreen() {
       setInputText("");
     }
     setIsLoading(true);
+    setTypingVisible(false);
+    const readMs = readDelay(trimmed);
+    const readUntil = Date.now() + readMs;
+    setTimeout(() => {
+      if (controller.signal.aborted) return;
+      setSeenId(userMessage.id);
+      setTypingVisible(true);
+    }, readMs);
 
     const requestBody = {
       session_id: sessionId || "",
@@ -231,45 +334,47 @@ export default function ChatScreen() {
       selected_therapy: selected_therapy?.toLowerCase() || "",
     };
 
-    // ── 1. Stream the reply word-by-word ────────────────────────────────────
+    // ── 1. Get the reply (streamed), then reveal it like a person texting ──
+    // The words arrive in the background while "typing…" shows. Each thought (separated by a
+    // blank line) is sent as its own bubble after a short, length-based pause.
     // Falls back to the regular request below if streaming isn't available
     // (older server, expired token) or fails before any text arrived.
     const streamId = `m-${Date.now()}-a`;
     let streamedAny = false;
+    let buffered = "";
     try {
       const final = await streamChat(requestBody, {
         signal: controller.signal,
         onDelta: (chunk) => {
           if (controller.signal.aborted) return;
-          if (!streamedAny) {
-            streamedAny = true;
-            haptics.light();
-            setIsLoading(false); // hide the typing dots once words start arriving
-            setMessages((prev) => [
-              ...prev,
-              { id: streamId, role: "assistant", text: chunk, shouldAnimate: false },
-            ]);
-          } else {
-            setMessages((prev) =>
-              prev.map((m) => (m.id === streamId ? { ...m, text: m.text + chunk } : m)),
-            );
-          }
+          streamedAny = true;
+          buffered += chunk;
         },
       });
       if (controller.signal.aborted) return;
-      const finalMessage: ChatMessage = {
-        id: streamId,
-        role: "assistant",
-        text: final?.response || "",
-        shouldAnimate: false,
-        recommendedSound: final?.recommended_sound || null,
-        isHuman: final?.is_human || false,
-      };
-      setMessages((prev) =>
-        streamedAny
-          ? prev.map((m) => (m.id === streamId ? finalMessage : m))
-          : [...prev, finalMessage],
-      );
+      const fullText = final?.response || buffered;
+      const parts = fullText
+        .split(/\n\s*\n/)
+        .map((p: string) => p.trim())
+        .filter(Boolean);
+      await revealLikeTyping(parts, readUntil, controller, setTypingVisible, (shownText, isLast) => {
+        const msg: ChatMessage = isLast
+          ? {
+              id: streamId,
+              role: "assistant",
+              text: fullText,
+              shouldAnimate: false,
+              recommendedSound: final?.recommended_sound || null,
+              isHuman: final?.is_human || false,
+              ...extrasFrom(final),
+            }
+          : { id: streamId, role: "assistant", text: shownText, shouldAnimate: false };
+        setMessages((prev) =>
+          prev.some((m) => m.id === streamId)
+            ? prev.map((m) => (m.id === streamId ? msg : m))
+            : [...prev, msg],
+        );
+      });
       if (abortControllerRef.current === controller) {
         setIsLoading(false);
         abortControllerRef.current = null;
@@ -278,8 +383,11 @@ export default function ChatScreen() {
     } catch (streamError) {
       if (controller.signal.aborted || (streamError as any)?.name === "AbortError") return;
       if (streamedAny) {
-        // The reply was partly shown; keep it rather than sending the message twice.
+        // Part of the reply arrived; show it rather than sending the message twice.
         console.warn("[Chat] Stream interrupted:", streamError);
+        if (buffered.trim()) {
+          setMessages((prev) => [...prev, { id: streamId, role: "assistant", text: buffered, shouldAnimate: false }]);
+        }
         toast.error("Connection interrupted", "The reply may be incomplete. Please try again.");
         if (abortControllerRef.current === controller) {
           setIsLoading(false);
@@ -314,6 +422,7 @@ export default function ChatScreen() {
           shouldAnimate: true,
           recommendedSound: recommendedSound,
           isHuman: isHuman,
+          ...extrasFrom(response.data),
         };
         setIsAnimating(true);
         setMessages((prev) => [...prev, assistantMessage]);
@@ -423,6 +532,33 @@ export default function ChatScreen() {
     }
   };
 
+  const userTurns = messages.filter((m) => m.role === "user").length;
+
+  const leave = () => {
+    if (isRealSession && sessionId && userTurns >= 2) soulChat.refreshMemory(sessionId).catch(() => {});
+    return router.canGoBack() ? goBack() : router.replace("/today" as any);
+  };
+
+  /** Ask "how are you now?" once when leaving a chat that started with a mood rating. */
+  const handleBack = () => {
+    if (isRealSession && mood.before !== undefined && mood.after === undefined && userTurns >= 2) {
+      setAfterSheet(true);
+      return;
+    }
+    leave();
+  };
+
+  const pickMoodBefore = (n: number) => {
+    setMood((m) => ({ ...m, before: n }));
+    if (isRealSession) soulChat.saveMood(n, "before", sessionId);
+  };
+
+  const lastAssistantIdx = (() => {
+    for (let i = messages.length - 1; i >= 0; i--) if (messages[i].role === "assistant") return i;
+    return -1;
+  })();
+  const idle = !isLoading && !isAnimating;
+
   return (
     <View style={styles.container}>
       <SafeAreaView style={styles.safeArea}>
@@ -433,9 +569,7 @@ export default function ChatScreen() {
           <Animated.View style={styles.flex1} entering={FadeIn.duration(200)}>
             {/* Header */}
             <AppHeader
-              onLeftPress={() =>
-                router.canGoBack() ? router.back() : router.replace("/today" as any)
-              }
+              onLeftPress={handleBack}
               title={showNewChatButton !== "true" ? (therapy ? therapy : undefined) : undefined}
               showBadge={showNewChatButton !== "true" ? true : false}
               onNewChatPress={showNewChatButton === "true" ? handleNewChatPress : undefined}
@@ -487,16 +621,19 @@ export default function ChatScreen() {
                       </Pressable>
                     ))}
                   </View>
+                  {isRealSession && mood.before === undefined && !moodSkipped && (
+                    <MoodScale onPick={pickMoodBefore} onSkip={() => setMoodSkipped(true)} />
+                  )}
                 </View>
               ) : (
                 messages.map((m, index) => (
+                  <React.Fragment key={m.id}>
                   <ChatBubble
-                    key={m.id}
                     role={m.role}
                     text={m.text}
                     shouldAnimate={m.shouldAnimate}
                     recommendedSound={m.recommendedSound}
-                    isHuman={m.isHuman}
+                    isHuman={m.isHuman && !m.therapistMatches?.length}
                     sessionId={sessionId}
                     therapy={therapy}
                     selected_therapy={selected_therapy}
@@ -504,11 +641,33 @@ export default function ChatScreen() {
                     onAnimationComplete={
                       index === messages.length - 1 ? () => setIsAnimating(false) : undefined
                     }
+                    actions={
+                      // Icons under every message look mechanical: only on Soul's latest reply.
+                      m.role === "assistant" && m.id !== "greeting" && isRealSession && index === lastAssistantIdx && idle
+                        ? { id: m.id, turnIndex: m.turnIndex, rating: m.rating }
+                        : undefined
+                    }
                   />
+                  {m.role === "user" && m.id === seenId && index === messages.length - 1 && (
+                    <Animated.Text entering={FadeIn.duration(250)} style={styles.seen}>
+                      Seen
+                    </Animated.Text>
+                  )}
+                  {m.role === "assistant" && !!m.therapistMatches?.length && (
+                    <TherapistMatches matches={m.therapistMatches} />
+                  )}
+                  {m.role === "assistant" && m.exercise && (
+                    <ExerciseCard kind={m.exercise} onDone={idle ? (t) => handleSend(t) : undefined} />
+                  )}
+                  {m.role === "assistant" && m.offerCheckin && isRealSession && <CheckInOffer sessionId={sessionId} />}
+                  {index === lastAssistantIdx && index === messages.length - 1 && idle && !!m.suggestions?.length && (
+                    <SuggestionChips items={m.suggestions} onPick={(t) => handleSend(t)} />
+                  )}
+                  </React.Fragment>
                 ))
               )}
 
-              {isLoading && <TypingIndicator />}
+              {isLoading && typingVisible && <TypingIndicator />}
             </ScrollView>
 
             {/* Quick Actions Bar */}
@@ -518,6 +677,7 @@ export default function ChatScreen() {
                 onBreathingPress={() => {
                   router.push("/(tabs)/breathing" as any);
                 }}
+                onVoicePress={() => router.push("/voice-call" as any)}
                 onTherapistPress={() => {
                   router.push({
                     pathname: "/(tabs)/human-therapists",
@@ -530,6 +690,7 @@ export default function ChatScreen() {
                     },
                   } as any);
                 }}
+                onSharePress={isRealSession && userTurns >= 1 ? () => setShareOpen(true) : undefined}
                 isSoundHealingLoading={isSoundHealingLoading}
                 disabled={isLoading || isAnimating || isHistoryLoading || isStale}
               />
@@ -547,10 +708,37 @@ export default function ChatScreen() {
           </Animated.View>
         </KeyboardAvoidingView>
       </SafeAreaView>
+      <MoodAfterSheet
+        visible={afterSheet}
+        before={mood.before}
+        onSubmit={(n) => {
+          setMood((m) => ({ ...m, after: n }));
+          if (isRealSession) soulChat.saveMood(n, "after", sessionId);
+        }}
+        onSkip={() => {
+          setAfterSheet(false);
+          setMood((m) => ({ ...m, after: m.after ?? -1 }));
+          leave();
+        }}
+        onClose={() => {
+          setAfterSheet(false);
+          leave();
+        }}
+      />
+      <ShareSummarySheet visible={shareOpen} sessionId={sessionId} onClose={() => setShareOpen(false)} />
     </View>
   );
 }
 const styles = StyleSheet.create({
+  seen: {
+    alignSelf: "flex-end",
+    marginTop: -6,
+    marginBottom: 10,
+    marginRight: 4,
+    fontFamily: FontFamily.medium,
+    fontSize: 11,
+    color: Palette.textSubtle,
+  },
   container: {
     flex: 1,
     backgroundColor: Palette.black,

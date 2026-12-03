@@ -5,13 +5,14 @@ import { Illustration } from "@/components/illustrations";
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { goBack } from "@/utils/navigation";
 
 export default function PaymentFailedScreen() {
   const router = useRouter();
 
   const handleChangePayment = () => {
     // Go back to book-session screen to try again
-    router.back();
+    goBack();
   };
 
   const handleContactSupport = () => {

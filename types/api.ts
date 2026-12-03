@@ -57,6 +57,8 @@ export interface UserProfile {
   experience: Experience | null;
   support_types: SupportType[];
   response_styles: ResponseStyle[];
+  /** Big life moments the user said they are going through (ids, see app/life-moments.tsx) */
+  life_moments?: string[];
   reminder_enabled?: boolean;
   reminder_time?: string | null;
   reminder_timezone?: string | null;

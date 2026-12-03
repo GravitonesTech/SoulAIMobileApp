@@ -1,6 +1,7 @@
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback } from "react";
 import { runOnJS, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
+import { goBack } from "@/utils/navigation";
 
 export function useFadeTransition(duration = 200) {
   const router = useRouter();
@@ -42,7 +43,7 @@ export function useFadeTransition(duration = 200) {
 
   const goBackWithFade = () => {
     const performBack = () => {
-      router.back();
+      goBack();
     };
 
     screenOpacity.value = withTiming(0, { duration }, (finished) => {

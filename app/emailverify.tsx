@@ -24,6 +24,7 @@ import { useAppDispatch } from "@/store/hooks";
 import { setCredentials } from "@/store/slices/authSlice";
 import { AuthService } from "@/utils/auth";
 import { storage } from "@/utils/storage";
+import { goBack } from "@/utils/navigation";
 
 export default function EmailVerifyScreen() {
   const router = useRouter();
@@ -138,7 +139,7 @@ export default function EmailVerifyScreen() {
 
             {/* Bottom Re-enter Email Link */}
             <View style={styles.bottomLinkContainer}>
-              <TouchableOpacity activeOpacity={0.7} onPress={() => router.back()}>
+              <TouchableOpacity activeOpacity={0.7} onPress={() => goBack()}>
                 <Text style={styles.bottomLinkText}>Re-enter Email</Text>
               </TouchableOpacity>
             </View>

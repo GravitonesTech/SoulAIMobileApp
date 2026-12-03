@@ -18,6 +18,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { BackHandler, ScrollView, StyleSheet, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { goBack } from "@/utils/navigation";
 
 export default function PersonalityTestScreen() {
   const router = useRouter();
@@ -177,7 +178,7 @@ export default function PersonalityTestScreen() {
   }
 
   if (questions.length === 0) {
-    return <AssessmentEmpty onBack={() => router.back()} />;
+    return <AssessmentEmpty onBack={() => goBack()} />;
   }
 
   const options = currentQuestion?.options || [];

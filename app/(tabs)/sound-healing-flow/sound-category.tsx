@@ -17,6 +17,7 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { goBack } from "@/utils/navigation";
 
 const getSubcategoryName = (
   subcategoryId: number | string | null | undefined,
@@ -131,7 +132,7 @@ export default function SoundCategoryScreen() {
                 title="New sounds coming soon"
                 message="We're adding tracks to this collection. Explore another category in the meantime."
                 actionLabel="Back to sounds"
-                onAction={() => router.back()}
+                onAction={() => goBack()}
               />
             ) : (
               <View style={styles.gridContainer}>

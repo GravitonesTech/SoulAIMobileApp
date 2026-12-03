@@ -20,6 +20,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { goBack } from "@/utils/navigation";
 
 export type PersonalizeQuestion = "experience" | "style" | "support";
 type Option = { id: number; name: string };
@@ -100,7 +101,7 @@ export default function PersonalizeScreen() {
     });
   }, [cfg.metaKey]);
 
-  const close = () => (router.canGoBack() ? router.back() : router.replace("/today"));
+  const close = () => (router.canGoBack() ? goBack() : router.replace("/today"));
 
   const save = async (ids: number[]) => {
     if (ids.length === 0) return;

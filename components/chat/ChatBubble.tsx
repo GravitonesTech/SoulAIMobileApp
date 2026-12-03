@@ -5,6 +5,8 @@ import { useRouter } from "expo-router";
 import React, { useEffect, useState } from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { ChatAudioPlayer } from "./ChatAudioPlayer";
+import { MessageActions } from "./MessageActions";
+import { TherapistSuggest } from "./TherapistSuggest";
 
 type RecommendedSound = {
   id: number;
@@ -26,6 +28,8 @@ interface ChatBubbleProps {
   selected_therapy?: string;
   showNewChatButton?: string;
   senderName?: string;
+  /** Show helpful / save / read-aloud actions under this reply (Soul chat only). */
+  actions?: { id: string; turnIndex?: number; rating?: "up" | "down" | null };
 }
 
 export const ChatBubble = ({
@@ -40,6 +44,7 @@ export const ChatBubble = ({
   selected_therapy,
   showNewChatButton,
   senderName,
+  actions,
 }: ChatBubbleProps) => {
   const router = useRouter();
   const isUser = role === "user";
@@ -101,26 +106,35 @@ export const ChatBubble = ({
         </View>
       ) : null}
       <View style={{ flexDirection: "column", maxWidth: "82%", flexShrink: 1 }}>
-        {text ? (
-          <View
-            style={[
-              styles.bubble,
-              styles.assistantBubble,
-              { maxWidth: "100%", marginBottom: recommendedSound ? 8 : 0 },
-            ]}
-          >
-            {senderName && (
-              <View style={styles.senderContainerInside}>
-                <Text style={[styles.senderNameInside, isAI && styles.senderNameAIInside]}>
-                  {senderName}
-                </Text>
-              </View>
-            )}
-            <Text style={[styles.bubbleText, styles.assistantText]}>
-              {renderFormattedText(displayedText)}
-            </Text>
-          </View>
-        ) : null}
+        {text
+          ? // Soul writes separate thoughts with a blank line between them: show each as its own bubble.
+            displayedText
+              .split(/\n\s*\n/)
+              .map((part) => part.trim())
+              .filter(Boolean)
+              .map((part, i, all) => (
+                <View
+                  key={i}
+                  style={[
+                    styles.bubble,
+                    styles.assistantBubble,
+                    {
+                      maxWidth: "100%",
+                      marginBottom: i < all.length - 1 ? 6 : recommendedSound ? 8 : 0,
+                    },
+                  ]}
+                >
+                  {senderName && i === 0 && (
+                    <View style={styles.senderContainerInside}>
+                      <Text style={[styles.senderNameInside, isAI && styles.senderNameAIInside]}>
+                        {senderName}
+                      </Text>
+                    </View>
+                  )}
+                  <Text style={[styles.bubbleText, styles.assistantText]}>{renderFormattedText(part)}</Text>
+                </View>
+              ))
+          : null}
         {recommendedSound && (
           <ChatAudioPlayer
             sound={recommendedSound}
@@ -130,23 +144,30 @@ export const ChatBubble = ({
             showNewChatButton={showNewChatButton}
           />
         )}
-        {isHuman && (
-          <TouchableOpacity
-            onPress={() => router.push("/human-therapists")}
-            activeOpacity={0.85}
-            style={styles.humanLink}
-            accessibilityRole="button"
-          >
-            <Feather name="user" size={16} color={Palette.ink} style={styles.humanLinkIcon} />
-            <Text style={styles.humanLinkText}>Connect with a human therapist</Text>
-            <Feather
-              name="arrow-right"
-              size={15}
-              color={Palette.ink}
-              style={styles.humanLinkArrow}
-            />
-          </TouchableOpacity>
+        {actions && !!text && displayedText.length >= text.length && (
+          <MessageActions
+            id={actions.id}
+            text={text}
+            sessionId={sessionId}
+            turnIndex={actions.turnIndex}
+            initialRating={actions.rating}
+          />
         )}
+        {isHuman &&
+          (actions ? (
+            <TherapistSuggest />
+          ) : (
+            <TouchableOpacity
+              onPress={() => router.push("/human-therapists")}
+              activeOpacity={0.85}
+              style={styles.humanLink}
+              accessibilityRole="button"
+            >
+              <Feather name="user" size={16} color={Palette.ink} style={styles.humanLinkIcon} />
+              <Text style={styles.humanLinkText}>Connect with a human therapist</Text>
+              <Feather name="arrow-right" size={15} color={Palette.ink} style={styles.humanLinkArrow} />
+            </TouchableOpacity>
+          ))}
       </View>
     </View>
   );

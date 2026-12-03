@@ -10,6 +10,8 @@ interface PersonalInfoStepProps {
   setFullName: (val: string) => void;
   phoneNumber: string;
   setPhoneNumber: (val: string) => void;
+  /** The number shown is the one saved on the user's profile. */
+  phoneFromProfile?: boolean;
   emailId: string;
   setEmailId: (val: string) => void;
   selectedSlot: { day: string; slot: string; date?: string } | null;
@@ -25,6 +27,7 @@ export const PersonalInfoStep: React.FC<PersonalInfoStepProps> = ({
   setFullName,
   phoneNumber,
   setPhoneNumber,
+  phoneFromProfile,
   emailId,
   setEmailId,
   selectedSlot,
@@ -83,7 +86,11 @@ export const PersonalInfoStep: React.FC<PersonalInfoStepProps> = ({
       {triedContinue && phoneError ? (
         <Text style={styles.errorText}>{phoneError}</Text>
       ) : (
-        <Text style={styles.helpText}>Only shared with your therapist for this session.</Text>
+        <Text style={styles.helpText}>
+          {phoneFromProfile
+            ? "From your profile. Only shared with your therapist for this session."
+            : "Only shared with your therapist. We’ll save it to your profile for next time."}
+        </Text>
       )}
 
       {/* Notes */}

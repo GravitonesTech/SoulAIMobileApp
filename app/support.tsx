@@ -26,6 +26,7 @@ import {
 } from "react-native";
 import Animated from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { goBack } from "@/utils/navigation";
 
 export default function SupportScreen() {
   const router = useRouter();
@@ -138,10 +139,10 @@ export default function SupportScreen() {
                 leftIcon="arrow-left"
                 // showAvatar={false}
                 title="Support Needed"
-                onLeftPress={() => router.back()}
+                onLeftPress={() => goBack()}
               />
             ) : (
-              <ProgressHeader progress="91%" onBack={() => router.back()} />
+              <ProgressHeader progress="91%" onBack={() => goBack()} />
             )}
 
             <ScrollView contentContainerStyle={styles.scrollContainer} bounces={false}>

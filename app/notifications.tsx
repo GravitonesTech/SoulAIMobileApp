@@ -16,6 +16,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { goBack } from "@/utils/navigation";
 
 interface InboxItem {
   id: number;
@@ -31,6 +32,7 @@ type FeatherName = keyof typeof Feather.glyphMap;
 const TYPE_STYLE: Record<string, { icon: FeatherName; tint: string }> = {
   BOOKING: { icon: "calendar", tint: Palette.accentFg },
   REMINDER: { icon: "clock", tint: Palette.accentFg },
+  SOUL_CHECKIN: { icon: "heart", tint: Palette.accentFg },
   FEEDBACK: { icon: "star", tint: Palette.accentFg },
   REVIEW: { icon: "star", tint: Palette.accentFg },
   CANCELLATION: { icon: "x-circle", tint: Palette.sos },
@@ -49,6 +51,8 @@ function routeFor(n: InboxItem): string | null {
     case "FEEDBACK":
     case "PAYMENT_FAILED":
       return "/(tabs)/human-therapists";
+    case "SOUL_CHECKIN":
+      return "/(tabs)/talk";
     default:
       return null; // announcements / system: reading is the action
   }
@@ -135,7 +139,7 @@ export default function NotificationsScreen() {
     <View style={styles.root}>
       <SafeAreaView style={{ flex: 1 }} edges={["top"]}>
         <View style={styles.header}>
-          <IconButton icon="arrow-left" accessibilityLabel="Back" onPress={() => router.back()} />
+          <IconButton icon="arrow-left" accessibilityLabel="Back" onPress={() => goBack()} />
           <SText variant="heading">Notifications</SText>
           <Pressable
             onPress={markAll}

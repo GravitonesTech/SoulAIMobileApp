@@ -477,6 +477,24 @@ export default function ProfileScreen() {
             <Row icon="bell" label="Notification inbox" onPress={() => router.push("/notifications" as any)} last />
           </Group>
 
+          {/* Saved from Soul */}
+          <Group title="From your chats">
+            <Row icon="bookmark" label="My notes" subtitle="Messages you saved from Soul" onPress={() => router.push("/notes" as any)} />
+            <Row
+              icon="cpu"
+              label="What Soul remembers"
+              subtitle="See, edit or delete Soul's notes about you"
+              onPress={() => router.push("/memory" as any)}
+            />
+            <Row
+              icon="compass"
+              label="Life right now"
+              subtitle={user?.life_moments?.length ? `${user.life_moments.length} selected · helps Soul understand you` : "Going through something big? Tell Soul"}
+              onPress={() => router.push("/life-moments" as any)}
+              last
+            />
+          </Group>
+
           {/* Saved Payment Methods */}
           <Group title="Saved payment methods">
             {paymentMethods.length === 0 ? (

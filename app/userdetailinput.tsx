@@ -26,6 +26,7 @@ import { EntryAnimations } from "@/constants/Animations";
 import { useFadeTransition } from "@/hooks/useFadeTransition";
 import Animated from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { goBack } from "@/utils/navigation";
 
 export default function GenderScreen() {
   const router = useRouter();
@@ -310,7 +311,7 @@ export default function GenderScreen() {
             behavior={Platform.OS === "ios" ? "padding" : "height"}
             keyboardVerticalOffset={Platform.OS === "ios" ? 100 : 40}
           >
-            <ProgressHeader progress="45%" onBack={() => router.back()} />
+            <ProgressHeader progress="45%" onBack={() => goBack()} />
 
             <GestureScrollView
               ref={scrollRef}

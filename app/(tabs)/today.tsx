@@ -1,3 +1,4 @@
+import { SessionCard, sessionTimes } from "@/components/therapist/UpcomingAppointments";
 import { fetchUnreadCount, notificationEvents } from "@/utils/notificationEvents";
 import { PersonalizeCard } from "@/components/home/PersonalizeCard";
 import { Illustration } from "@/components/illustrations";
@@ -145,7 +146,11 @@ export default function TodayScreen() {
     }
 
     if (appointments.success && appointments.data?.upcoming?.length) {
-      setNextAppointment(appointments.data.upcoming[0]);
+      setNextAppointment(
+        [...appointments.data.upcoming].sort(
+          (a, b) => (sessionTimes(a)?.start.getTime() ?? Infinity) - (sessionTimes(b)?.start.getTime() ?? Infinity),
+        )[0],
+      );
     } else {
       setNextAppointment(null);
     }
@@ -214,6 +219,23 @@ export default function TodayScreen() {
         </SText>
         <SText variant="display">How are you{"\n"}feeling today?</SText>
       </View>
+
+      {/* Your next session — the most time-sensitive thing, so it comes first */}
+      {nextAppointment && (
+        <SessionCard
+          appointment={nextAppointment}
+          onJoin={() =>
+            router.push({
+              pathname: "/call",
+              params: {
+                appointmentId: String(nextAppointment.id),
+                peerName: nextAppointment.therapist_name,
+                peerPhoto: nextAppointment.therapist_photo || "",
+              },
+            } as any)
+          }
+        />
+      )}
 
       {/* Mood check-in */}
       <Card padding={Space.lg + 2} style={{ gap: 14 }}>
@@ -285,9 +307,6 @@ export default function TodayScreen() {
         />
       </Card>
 
-      {/* Gentle, optional personalisation */}
-      <PersonalizeCard />
-
       {/* For you today */}
       <View style={{ gap: 12 }}>
         <SectionHeader
@@ -345,6 +364,9 @@ export default function TodayScreen() {
         </View>
       </View>
 
+      {/* Gentle, optional personalisation */}
+      <PersonalizeCard />
+
       {/* No session booked: gently introduce human therapists */}
       {!nextAppointment && (
         <Pressable
@@ -371,35 +393,6 @@ export default function TodayScreen() {
         </Pressable>
       )}
 
-      {/* Upcoming session */}
-      {nextAppointment && (
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => router.push("/human-therapists")}
-        >
-          <Card tone="light" style={styles.session}>
-            <View style={styles.dateBox}>
-              <Text style={styles.dateWeekday}>
-                {sessionDateParts(nextAppointment.appointment_date).weekday}
-              </Text>
-              <Text style={styles.dateDay}>
-                {sessionDateParts(nextAppointment.appointment_date).day}
-              </Text>
-            </View>
-            <View style={{ flex: 1, gap: 2 }}>
-              <SText variant="caption" color={Palette.inkMuted}>
-                Next session · {nextAppointment.time_slot}
-              </SText>
-              <SText variant="heading" color={Palette.ink} numberOfLines={1}>
-                {nextAppointment.therapist_name}
-              </SText>
-            </View>
-            <View style={styles.sessionArrow}>
-              <Feather name="chevron-right" size={18} color={Palette.white} />
-            </View>
-          </Card>
-        </Pressable>
-      )}
     </Screen>
   );
 }

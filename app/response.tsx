@@ -26,6 +26,7 @@ import {
 } from "react-native";
 import Animated from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { goBack } from "@/utils/navigation";
 
 export default function ResponseScreen() {
   const router = useRouter();
@@ -108,10 +109,10 @@ export default function ResponseScreen() {
                 leftIcon="arrow-left"
                 // showAvatar={false}
                 title="Therapy Style"
-                onLeftPress={() => router.back()}
+                onLeftPress={() => goBack()}
               />
             ) : (
-              <ProgressHeader progress="78%" onBack={() => router.back()} />
+              <ProgressHeader progress="78%" onBack={() => goBack()} />
             )}
 
             <ScrollView contentContainerStyle={styles.scrollContainer} bounces={false}>

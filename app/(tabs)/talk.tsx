@@ -281,6 +281,23 @@ export default function TalkScreen() {
         ))}
       </ScrollView>
 
+      {/* Voice call */}
+      <Pressable
+        onPress={() => router.push("/voice-call" as any)}
+        accessibilityRole="button"
+        accessibilityLabel="Call Soul. Talk out loud, in your language"
+        style={({ pressed }) => [styles.callCard, pressed && { opacity: 0.88 }]}
+      >
+        <View style={styles.callIcon}>
+          <Feather name="phone" size={20} color={Palette.accentInk} />
+        </View>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text style={styles.callTitle}>Call Soul</Text>
+          <Text style={styles.callSub}>Just talk, in Hindi, English or Hinglish</Text>
+        </View>
+        <Feather name="arrow-right" size={18} color={Palette.textMuted} />
+      </Pressable>
+
       {/* Approaches */}
       {isLoadingTherapies ? (
         <View style={styles.grid}>
@@ -426,6 +443,20 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  callCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
+    padding: 16,
+    borderRadius: 20,
+    backgroundColor: Palette.surface,
+    borderWidth: 1,
+    borderColor: Palette.border,
+    marginBottom: 20,
+  },
+  callIcon: { width: 44, height: 44, borderRadius: 22, backgroundColor: Palette.accent, alignItems: "center", justifyContent: "center" },
+  callTitle: { fontFamily: FontFamily.semibold, fontSize: 16, color: Palette.text },
+  callSub: { fontFamily: FontFamily.regular, fontSize: 13, color: Palette.textMuted },
   startersScroll: {
     marginHorizontal: -20,
   },

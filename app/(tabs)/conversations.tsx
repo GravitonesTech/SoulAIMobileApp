@@ -15,13 +15,17 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import React, { useCallback, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  Alert,
   Dimensions,
+  Pressable,
   RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from "react-native";
+import { Feather } from "@expo/vector-icons";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
 type ConversationSection = "today" | "yesterday" | "older";
@@ -51,6 +55,37 @@ export default function ConversationsScreen() {
   const [renameValue, setRenameValue] = useState("");
   const [isRenaming, setIsRenaming] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [query, setQuery] = useState("");
+  const q = query.trim().toLowerCase();
+  const match = (c: Conversation) => !q || (c.title || "").toLowerCase().includes(q) || (c.subtitle || "").toLowerCase().includes(q);
+  const todayList = todayConversations.filter(match);
+  const yesterdayList = yesterdayConversations.filter(match);
+  const olderList = olderConversations.filter(match);
+  const totalCount = todayConversations.length + yesterdayConversations.length + olderConversations.length;
+
+  const deleteAll = () =>
+    Alert.alert(
+      "Delete all conversations?",
+      "Every chat with Soul will be permanently deleted. This can’t be undone.",
+      [
+        { text: "Keep them", style: "cancel" },
+        {
+          text: "Delete all",
+          style: "destructive",
+          onPress: async () => {
+            setIsDeleting(true);
+            const res = await apiClient.delete(ENDPOINTS.chat.sessions, { showToastOnError: false });
+            setIsDeleting(false);
+            if (res.success) {
+              toast.success("All conversations deleted");
+              fetchSessions(false);
+            } else {
+              toast.error("Couldn’t delete", "Please try again.");
+            }
+          },
+        },
+      ],
+    );
 
   const rowNodesRef = useRef<Record<string, View | null>>({});
 
@@ -324,6 +359,29 @@ export default function ConversationsScreen() {
             {/* Quick actions */}
             <QuickActionsCard />
 
+            {totalCount > 0 && (
+              <View style={styles.search}>
+                <Feather name="search" size={16} color={Palette.textSubtle} />
+                <TextInput
+                  value={query}
+                  onChangeText={setQuery}
+                  placeholder="Search conversations"
+                  placeholderTextColor={Palette.textSubtle}
+                  style={styles.searchInput}
+                  returnKeyType="search"
+                  accessibilityLabel="Search conversations"
+                />
+                {!!query && (
+                  <Pressable onPress={() => setQuery("")} hitSlop={8} accessibilityRole="button" accessibilityLabel="Clear search">
+                    <Feather name="x" size={16} color={Palette.textSubtle} />
+                  </Pressable>
+                )}
+              </View>
+            )}
+            {totalCount > 0 && q && todayList.length + yesterdayList.length + olderList.length === 0 && (
+              <Text style={styles.noMatch}>No conversations match “{query.trim()}”.</Text>
+            )}
+
             {todayConversations.length === 0 &&
             yesterdayConversations.length === 0 &&
             olderConversations.length === 0 ? (
@@ -337,15 +395,15 @@ export default function ConversationsScreen() {
               />
             ) : (
               <>
-                {todayConversations.length > 0 && (
+                {todayList.length > 0 && (
                   <>
                     <Text style={styles.sectionLabel}>TODAY</Text>
                     <View style={styles.conversationsCard}>
-                      {todayConversations.map((item, index) => (
+                      {todayList.map((item, index) => (
                         <ConversationItem
                           key={item.id}
                           item={item}
-                          isLast={index === todayConversations.length - 1}
+                          isLast={index === todayList.length - 1}
                           onPress={() => openConversation(item)}
                           onLongPress={() => onLongPressConversation("today", item)}
                           ref={(node) => {
@@ -357,15 +415,15 @@ export default function ConversationsScreen() {
                   </>
                 )}
 
-                {yesterdayConversations.length > 0 && (
+                {yesterdayList.length > 0 && (
                   <>
                     <Text style={[styles.sectionLabel, styles.sectionLabelSpacing]}>YESTERDAY</Text>
                     <View style={styles.conversationsCard}>
-                      {yesterdayConversations.map((item, index) => (
+                      {yesterdayList.map((item, index) => (
                         <ConversationItem
                           key={item.id}
                           item={item}
-                          isLast={index === yesterdayConversations.length - 1}
+                          isLast={index === yesterdayList.length - 1}
                           onPress={() => openConversation(item)}
                           onLongPress={() => onLongPressConversation("yesterday", item)}
                           ref={(node) => {
@@ -377,15 +435,15 @@ export default function ConversationsScreen() {
                   </>
                 )}
 
-                {olderConversations.length > 0 && (
+                {olderList.length > 0 && (
                   <>
                     <Text style={[styles.sectionLabel, styles.sectionLabelSpacing]}>OLDER</Text>
                     <View style={styles.conversationsCard}>
-                      {olderConversations.map((item, index) => (
+                      {olderList.map((item, index) => (
                         <ConversationItem
                           key={item.id}
                           item={item}
-                          isLast={index === olderConversations.length - 1}
+                          isLast={index === olderList.length - 1}
                           onPress={() => openConversation(item)}
                           onLongPress={() => onLongPressConversation("older", item)}
                           ref={(node) => {
@@ -395,6 +453,12 @@ export default function ConversationsScreen() {
                       ))}
                     </View>
                   </>
+                )}
+                {!q && (
+                  <Pressable onPress={deleteAll} accessibilityRole="button" style={styles.deleteAll} hitSlop={6}>
+                    <Feather name="trash-2" size={14} color={Palette.danger} />
+                    <Text style={styles.deleteAllText}>Delete all conversations</Text>
+                  </Pressable>
                 )}
               </>
             )}
@@ -432,6 +496,22 @@ export default function ConversationsScreen() {
 }
 
 const styles = StyleSheet.create({
+  search: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    height: 46,
+    paddingHorizontal: 14,
+    marginBottom: 18,
+    borderRadius: Radius.pill,
+    backgroundColor: Palette.surface,
+    borderWidth: 1,
+    borderColor: Palette.border,
+  },
+  searchInput: { flex: 1, fontFamily: FontFamily.regular, fontSize: 15, color: Palette.text },
+  noMatch: { fontFamily: FontFamily.regular, fontSize: 14, color: Palette.textMuted, textAlign: "center", marginTop: 12 },
+  deleteAll: { flexDirection: "row", alignItems: "center", gap: 8, alignSelf: "center", marginTop: 28, paddingVertical: 8 },
+  deleteAllText: { fontFamily: FontFamily.semibold, fontSize: 14, color: Palette.danger },
   container: {
     flex: 1,
     backgroundColor: Palette.black,

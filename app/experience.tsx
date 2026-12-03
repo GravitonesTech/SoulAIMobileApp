@@ -23,6 +23,7 @@ import { EntryAnimations } from "@/constants/Animations";
 import { useFadeTransition } from "@/hooks/useFadeTransition";
 import Animated from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { goBack } from "@/utils/navigation";
 
 export default function ExperienceScreen() {
   const router = useRouter();
@@ -55,7 +56,7 @@ export default function ExperienceScreen() {
             style={{ flex: 1 }}
             behavior={Platform.OS === "ios" ? "padding" : undefined}
           >
-            <ProgressHeader progress="65%" onBack={() => router.back()} />
+            <ProgressHeader progress="65%" onBack={() => goBack()} />
 
             <ScrollView contentContainerStyle={styles.scrollContainer} bounces={false}>
               {/* Header */}

@@ -24,6 +24,7 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { goBack } from "@/utils/navigation";
 
 const getSubcategoryName = (
   subcategoryId: number | string | null | undefined,
@@ -292,7 +293,7 @@ export default function NowPlayingScreen() {
                   },
                 } as any);
               } else {
-                router.back();
+                goBack();
               }
             }}
           />

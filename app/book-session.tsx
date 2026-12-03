@@ -6,7 +6,8 @@ import { TherapistSummaryCard } from "@/components/booking/TherapistSummaryCard"
 import { AppHeader } from "@/components/ui/AppHeader";
 import { ENDPOINTS } from "@/constants/endpoints";
 import { Palette, TextStyles } from "@/constants/theme";
-import { useAppSelector } from "@/store/hooks";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import { updateUser } from "@/store/slices/authSlice";
 import { Therapist } from "@/types/therapist";
 import { apiClient } from "@/utils/api";
 import { toast } from "@/utils/toast";
@@ -15,6 +16,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from "react-native";
 import RazorpayCheckout from "react-native-razorpay";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { goBack } from "@/utils/navigation";
 
 export default function BookSessionScreen() {
   const router = useRouter();
@@ -42,6 +44,8 @@ export default function BookSessionScreen() {
   }, [selectedSlotJson]);
 
   const user = useAppSelector((state) => state.auth.user);
+  const dispatch = useAppDispatch();
+  const profilePhone = (user?.phone || user?.phone_number || "").replace(/\D/g, "");
 
   // Form States
   const [currentStep, setCurrentStep] = useState<1 | 2>(1); // 1 = Personal Info, 2 = Payment
@@ -245,6 +249,16 @@ export default function BookSessionScreen() {
 
   const handleContinueToPayment = () => {
     if (validatePersonalInfo()) {
+      // First booking without a saved number: keep it on the profile so it's filled in next time.
+      const clean = phoneNumber.replace(/\D/g, "");
+      if (!profilePhone && clean.length >= 10) {
+        apiClient
+          .patch(ENDPOINTS.users.me, { phone: clean })
+          .then((res) => {
+            if (res.success && res.data) dispatch(updateUser(res.data));
+          })
+          .catch(() => {});
+      }
       setCurrentStep(2);
       fetchPricingSummary();
     }
@@ -462,7 +476,7 @@ export default function BookSessionScreen() {
               setCouponCode("");
               setCurrentStep(1);
             } else {
-              router.back();
+              goBack();
             }
           }}
           title="Book Session"
@@ -485,7 +499,7 @@ export default function BookSessionScreen() {
             <TherapistSummaryCard
               therapist={therapist}
               selectedSlot={selectedSlot}
-              onChangeTime={currentStep === 1 ? () => router.back() : undefined}
+              onChangeTime={currentStep === 1 ? () => goBack() : undefined}
             />
 
             {currentStep === 1 ? (
@@ -494,6 +508,7 @@ export default function BookSessionScreen() {
                 fullName={fullName}
                 setFullName={setFullName}
                 phoneNumber={phoneNumber}
+                phoneFromProfile={!!profilePhone && phoneNumber.replace(/\D/g, "") === profilePhone}
                 setPhoneNumber={setPhoneNumber}
                 emailId={emailId}
                 setEmailId={setEmailId}

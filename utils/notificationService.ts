@@ -278,6 +278,8 @@ export const NotificationService = {
       // --- WELLNESS / INBOX ---
       case "WELLNESS_CHECKIN":
         return "/(tabs)/today";
+      case "SOUL_CHECKIN":
+        return "/(tabs)/talk";
       case "ADMIN_BROADCAST":
         return "/notifications";
 

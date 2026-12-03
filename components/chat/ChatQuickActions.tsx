@@ -7,6 +7,10 @@ interface ChatQuickActionsProps {
   onSoundHealingPress: () => void;
   onBreathingPress: () => void;
   onTherapistPress: () => void;
+  /** Shown once the chat has something to summarise */
+  onSharePress?: () => void;
+  /** Start a voice call with Soul */
+  onVoicePress?: () => void;
   isSoundHealingLoading?: boolean;
   disabled?: boolean;
 }
@@ -15,6 +19,8 @@ export const ChatQuickActions = ({
   onSoundHealingPress,
   onBreathingPress,
   onTherapistPress,
+  onSharePress,
+  onVoicePress,
   isSoundHealingLoading = false,
   disabled = false,
 }: ChatQuickActionsProps) => {
@@ -25,6 +31,19 @@ export const ChatQuickActions = ({
       style={styles.container}
       contentContainerStyle={styles.scrollContent}
     >
+      {onVoicePress && (
+        <TouchableOpacity
+          style={[styles.button, disabled && styles.buttonDisabled]}
+          onPress={onVoicePress}
+          activeOpacity={0.7}
+          disabled={disabled}
+          accessibilityRole="button"
+          accessibilityLabel="Call Soul"
+        >
+          <Feather name="phone" size={15} color={Palette.accentFg} />
+          <Text style={styles.buttonText}>Call Soul</Text>
+        </TouchableOpacity>
+      )}
       <TouchableOpacity
         style={[styles.button, (disabled || isSoundHealingLoading) && styles.buttonDisabled]}
         onPress={onSoundHealingPress}
@@ -62,6 +81,18 @@ export const ChatQuickActions = ({
         <Feather name="user" size={15} color={Palette.accentFg} />
         <Text style={styles.buttonText}>Human Therapist</Text>
       </TouchableOpacity>
+      {onSharePress && (
+        <TouchableOpacity
+          style={[styles.button, disabled && styles.buttonDisabled]}
+          onPress={onSharePress}
+          activeOpacity={0.7}
+          disabled={disabled}
+          accessibilityRole="button"
+        >
+          <Feather name="share-2" size={15} color={Palette.accentFg} />
+          <Text style={styles.buttonText}>Share with therapist</Text>
+        </TouchableOpacity>
+      )}
     </ScrollView>
   );
 };

@@ -8,6 +8,7 @@ import React from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import Animated, { SlideInRight } from "react-native-reanimated";
 import { UserAvatar } from "./UserAvatar";
+import { goBack } from "@/utils/navigation";
 
 interface AppHeaderProps {
   leftIcon?: keyof typeof Feather.glyphMap;
@@ -45,12 +46,8 @@ export const AppHeader = ({
   const handleLeftPress = () => {
     if (onLeftPress) {
       onLeftPress();
-    } else if (leftIcon === "arrow-left") {
-      navigation.goBack();
-    } else if (navigation.canGoBack()) {
-      navigation.goBack();
     } else {
-      router.replace("/today");
+      goBack();
     }
   };
 

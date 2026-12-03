@@ -20,6 +20,7 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { goBack } from "@/utils/navigation";
 
 export default function CustomerSupportScreen() {
   const router = useRouter();
@@ -47,7 +48,7 @@ export default function CustomerSupportScreen() {
         "Ticket Submitted",
         "We have received your request and will get back to you shortly.",
       );
-      router.back();
+      goBack();
     } catch (err) {
       toast.error("Error", "Failed to submit support ticket. Please try again.");
     } finally {
@@ -68,7 +69,7 @@ export default function CustomerSupportScreen() {
               <View style={styles.header}>
                 <TouchableOpacity
                   style={styles.backButton}
-                  onPress={() => router.back()}
+                  onPress={() => goBack()}
                   activeOpacity={0.7}
                   accessibilityRole="button"
                   accessibilityLabel="Go back"

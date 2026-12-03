@@ -78,6 +78,18 @@ export const ENDPOINTS = {
     markAllNotificationsRead: "/users/notifications/read-all",
     /** PUT — Update user device FCM token */
     updateFcmToken: "/users/user-update-fcm-token",
+    /** Saved notes ("Save this" in chat): GET list / POST create */
+    savedNotes: "/users/wellness/notes",
+    /** DELETE — remove a saved note */
+    savedNote: (id: number | string) => `/users/wellness/notes/${id}`,
+    /** Mood check-ins (1-10, e.g. before/after a chat): GET (?session_id=) / POST */
+    moodChecks: "/users/wellness/mood-checks",
+    /** "Check on me later": GET pending / POST schedule */
+    checkins: "/users/wellness/checkins",
+    /** DELETE — cancel a scheduled check-in */
+    checkin: (id: number | string) => `/users/wellness/checkins/${id}`,
+    /** POST — add a note for the therapist to an upcoming session */
+    clientNote: (appointmentId: number | string) => `/users/appointments/${appointmentId}/client-note`,
     /** POST — Save payment method */
     savePaymentMethod: "/users/payments/save-payment-method",
     /** GET — Get all saved payment methods */
@@ -95,6 +107,20 @@ export const ENDPOINTS = {
     sessionDetails: (sessionId: string) => `/chat/sessions/${sessionId}`,
     /** POST — Fetch sound healing based on chat history */
     soundHealing: "/chat/chat/sound-healing",
+    /** POST — 👍/👎 on one of Soul's replies { session_id, turn_index, rating } */
+    feedback: "/chat/chat/feedback",
+    /** POST — first-person summary of a chat to share with a therapist */
+    summary: (sessionId: string) => `/chat/sessions/${sessionId}/summary`,
+    /** POST — start a voice call with Soul (xAI token + instructions + user context) */
+    voiceSession: "/chat/chat/voice/session",
+    /** POST — after a call, let Soul remember it { call_id, lines } */
+    voiceTranscript: "/chat/chat/voice/transcript",
+    /** GET / PUT { profile?, enabled? } / DELETE — what Soul remembers about the user */
+    memory: "/chat/chat/memory",
+    /** POST { session_id } — update memory when leaving a chat */
+    memoryRefresh: "/chat/chat/memory/refresh",
+    /** DELETE — forget one conversation */
+    memoryConversation: (sessionId: string) => `/chat/chat/memory/conversations/${encodeURIComponent(sessionId)}`,
     /** POST — Create a new group chat */
     createGroup: "/chat/group-chat/create",
     /** GET — Fetch all groups the user belongs to */

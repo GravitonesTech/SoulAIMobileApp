@@ -1,6 +1,7 @@
 import { VideoCall } from "@/components/call/VideoCall";
 import { router, useLocalSearchParams } from "expo-router";
 import React from "react";
+import { goBack } from "@/utils/navigation";
 
 /** In-app video session with a therapist. Params: appointmentId, peerName?, peerPhoto? */
 export default function CallScreen() {
@@ -14,7 +15,7 @@ export default function CallScreen() {
       appointmentId={appointmentId}
       fallbackPeerName={peerName}
       fallbackPeerPhoto={peerPhoto}
-      onLeave={() => (router.canGoBack() ? router.back() : router.replace("/human-therapists"))}
+      onLeave={() => (router.canGoBack() ? goBack() : router.replace("/human-therapists"))}
     />
   );
 }

@@ -42,7 +42,7 @@ export interface UseSpeechRecognitionReturn {
 export function useSpeechRecognition(
   options: UseSpeechRecognitionOptions = {},
 ): UseSpeechRecognitionReturn {
-  const { locale = "en-US", onTranscript, onFinalTranscript, onError } = options;
+  const { locale = "en-IN", onTranscript, onFinalTranscript, onError } = options;
 
   const [isListening, setIsListening] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);

@@ -11,6 +11,7 @@ import { useRouter } from "expo-router";
 import React, { useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { goBack } from "@/utils/navigation";
 
 export default function AddPaymentMethodScreen() {
   const router = useRouter();
@@ -115,7 +116,7 @@ export default function AddPaymentMethodScreen() {
 
       if (response.success) {
         toast.success("Success", response.message || "Payment method saved successfully");
-        router.back();
+        goBack();
       } else {
         toast.error("Error", response.message || "Failed to save payment method");
       }
@@ -132,7 +133,7 @@ export default function AddPaymentMethodScreen() {
       <SafeAreaView style={styles.safeArea} edges={["top"]}>
         <AppHeader
           leftIcon="arrow-left"
-          onLeftPress={() => router.back()}
+          onLeftPress={() => goBack()}
           title="Add Payment Method"
           showAvatar={true}
         />

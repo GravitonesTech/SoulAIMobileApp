@@ -1,0 +1,257 @@
+/**
+ * A voice call with Soul over xAI's realtime voice API (Grok).
+ *
+ * 1. Our backend mints a short-lived client secret and returns Soul's voice instructions and the
+ *    user's context. Both are cached in the local database (voiceStore) together with notes from
+ *    recent calls, so Soul starts every call knowing the person.
+ * 2. The phone opens the WebSocket to xAI with that secret (the xAI key never leaves the server),
+ *    streams 16 kHz PCM from the mic (echo-cancelled by expo-two-way-audio) and plays Soul's audio.
+ */
+import { ENDPOINTS } from "@/constants/endpoints";
+import { apiClient } from "@/utils/api";
+import { voiceStore, VoiceLine } from "@/utils/voiceStore";
+import {
+  addExpoTwoWayAudioEventListener,
+  initialize,
+  playPCMData,
+  requestMicrophonePermissionsAsync,
+  tearDown,
+  toggleRecording,
+} from "@speechmatics/expo-two-way-audio";
+
+export type VoiceStatus = "connecting" | "listening" | "speaking" | "ended" | "error";
+
+type SessionData = {
+  client_secret: string;
+  url: string;
+  voice: string;
+  instructions: string;
+  user_context: string;
+};
+
+type Callbacks = {
+  onStatus: (s: VoiceStatus) => void;
+  onLines: (lines: VoiceLine[]) => void;
+  onError: (message: string) => void;
+};
+
+const SAMPLE_RATE = 16000;
+
+function toBase64(bytes: Uint8Array) {
+  let bin = "";
+  const step = 0x8000;
+  for (let i = 0; i < bytes.length; i += step) {
+    bin += String.fromCharCode.apply(null, Array.from(bytes.subarray(i, i + step)));
+  }
+  return btoa(bin);
+}
+
+function fromBase64(b64: string) {
+  const bin = atob(b64);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+export class SoulVoiceCall {
+  private ws: WebSocket | null = null;
+  private subs: { remove: () => void }[] = [];
+  private lines: VoiceLine[] = [];
+  private muted = false;
+  private ended = false;
+  private dropAudio = false;
+  private startedAt = new Date();
+  private status: VoiceStatus = "connecting";
+
+  constructor(private userKey: string, private cb: Callbacks) {}
+
+  async start() {
+    this.setStatus("connecting");
+    const perm = await requestMicrophonePermissionsAsync();
+    if (!perm.granted) {
+      this.fail("Soul needs the microphone for a voice call. You can allow it in Settings.");
+      return;
+    }
+
+    // Context: fresh from the server when possible, else the copy in the local database.
+    let session: SessionData | null = null;
+    const res = await apiClient.post<SessionData>(ENDPOINTS.chat.voiceSession, {});
+    if (res.success && res.data?.client_secret) {
+      session = res.data;
+      voiceStore.saveContext(this.userKey, session.user_context || "", session.instructions).catch(() => {});
+    }
+    if (!session) {
+      this.fail(res.message || "Couldn't reach Soul. Please check your connection and try again.");
+      return;
+    }
+    if (this.ended) return;
+
+    const cached = !session.user_context ? await voiceStore.getContext(this.userKey) : null;
+    const context = session.user_context || cached?.context || "";
+    const callNotes = await voiceStore.recentCallNotes(this.userKey).catch(() => "");
+    const instructions = [session.instructions, context, callNotes].filter(Boolean).join("\n\n");
+
+    await initialize();
+    this.subs.push(
+      addExpoTwoWayAudioEventListener("onMicrophoneData", (ev) => {
+        if (this.muted || !this.ws || this.ws.readyState !== WebSocket.OPEN) return;
+        this.ws.send(JSON.stringify({ type: "input_audio_buffer.append", audio: toBase64(ev.data) }));
+      }),
+    );
+
+    // React Native's WebSocket takes protocols as the second argument; xAI reads the secret from it.
+    const ws = new WebSocket(session.url, [`xai-client-secret.${session.client_secret}`]);
+    this.ws = ws;
+    ws.onopen = () => {
+      ws.send(
+        JSON.stringify({
+          type: "session.update",
+          session: {
+            instructions,
+            voice: session!.voice,
+            turn_detection: { type: "server_vad" },
+            audio: {
+              input: { format: { type: "audio/pcm", rate: SAMPLE_RATE } },
+              output: { format: { type: "audio/pcm", rate: SAMPLE_RATE } },
+            },
+          },
+        }),
+      );
+    };
+    ws.onmessage = (e) => this.handle(e.data);
+    ws.onerror = () => {
+      if (!this.ended) this.fail("The call dropped. Please try again.");
+    };
+    ws.onclose = () => {
+      if (!this.ended) this.end();
+    };
+  }
+
+  private handle(raw: unknown) {
+    if (typeof raw !== "string") return;
+    let ev: any;
+    try {
+      ev = JSON.parse(raw);
+    } catch {
+      return;
+    }
+    switch (ev.type) {
+      case "session.updated":
+        if (this.status === "connecting") {
+          toggleRecording(true);
+          this.setStatus("listening");
+          // Soul says hello first.
+          this.ws?.send(JSON.stringify({ type: "response.create" }));
+        }
+        break;
+      case "response.created":
+        this.dropAudio = false;
+        break;
+      case "response.output_audio.delta":
+      case "response.audio.delta":
+        if (!this.dropAudio && ev.delta) {
+          playPCMData(fromBase64(ev.delta));
+          this.setStatus("speaking");
+        }
+        break;
+      case "response.output_audio_transcript.delta":
+      case "response.audio_transcript.delta":
+        if (ev.delta) this.appendSoul(ev.delta);
+        break;
+      case "response.done":
+        this.closeSoulLine();
+        this.setStatus("listening");
+        break;
+      case "input_audio_buffer.speech_started":
+        // They started talking over Soul: stop what's playing and skip the rest of that reply.
+        if (this.status === "speaking") {
+          this.dropAudio = true;
+          this.resetPlayer();
+        }
+        this.setStatus("listening");
+        break;
+      case "conversation.item.input_audio_transcription.completed":
+        if (ev.transcript?.trim()) this.addLine({ who: "user", text: ev.transcript.trim() });
+        break;
+      case "error":
+        console.warn("[voice] server error", ev.error ?? ev);
+        break;
+    }
+  }
+
+  private soulOpen = false;
+  private appendSoul(text: string) {
+    const last = this.lines[this.lines.length - 1];
+    if (this.soulOpen && last?.who === "soul") {
+      last.text += text;
+      this.cb.onLines([...this.lines]);
+    } else {
+      this.soulOpen = true;
+      this.addLine({ who: "soul", text });
+    }
+  }
+  private closeSoulLine() {
+    this.soulOpen = false;
+  }
+  private addLine(l: VoiceLine) {
+    if (l.who === "user") this.soulOpen = false;
+    this.lines.push(l);
+    this.cb.onLines([...this.lines]);
+  }
+
+  private async resetPlayer() {
+    try {
+      tearDown();
+      await initialize();
+      if (!this.muted && !this.ended) toggleRecording(true);
+    } catch {}
+  }
+
+  setMuted(m: boolean) {
+    this.muted = m;
+    try {
+      toggleRecording(!m);
+    } catch {}
+  }
+
+  private setStatus(s: VoiceStatus) {
+    if (this.status === s || this.ended) return;
+    this.status = s;
+    this.cb.onStatus(s);
+  }
+
+  private fail(message: string) {
+    this.cb.onError(message);
+    this.status = "error";
+    this.cb.onStatus("error");
+    this.cleanup();
+  }
+
+  async end() {
+    if (this.ended) return;
+    const duration = (Date.now() - this.startedAt.getTime()) / 1000;
+    this.cleanup();
+    this.cb.onStatus("ended");
+    await voiceStore.saveCall(this.userKey, this.startedAt, duration, this.lines).catch(() => {});
+    // Let Soul remember the call in chat too (the server keeps notes, not the transcript).
+    if (this.lines.filter((l) => l.who === "user").length >= 2) {
+      apiClient
+        .post(ENDPOINTS.chat.voiceTranscript, { call_id: String(this.startedAt.getTime()), lines: this.lines.slice(-80) })
+        .catch(() => {});
+    }
+  }
+
+  private cleanup() {
+    this.ended = true;
+    this.subs.forEach((s) => s.remove());
+    this.subs = [];
+    try {
+      this.ws?.close();
+    } catch {}
+    this.ws = null;
+    try {
+      toggleRecording(false);
+      tearDown();
+    } catch {}
+  }
+}

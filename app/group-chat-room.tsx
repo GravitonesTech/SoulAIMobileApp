@@ -22,6 +22,7 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { goBack } from "@/utils/navigation";
 
 interface GroupMessage {
   id: string;
@@ -411,7 +412,7 @@ export default function GroupChatRoomScreen() {
         <AppHeader
           title={title || "Group Chat"}
           leftIcon="arrow-left"
-          onLeftPress={() => router.back()}
+          onLeftPress={() => goBack()}
         />
 
         <KeyboardAvoidingView

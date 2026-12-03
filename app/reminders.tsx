@@ -17,6 +17,7 @@ import { router } from "expo-router";
 import React, { useMemo, useState } from "react";
 import { Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { goBack } from "@/utils/navigation";
 
 const PRESETS = [
   { label: "Morning", time: "08:00" },
@@ -72,7 +73,7 @@ export default function RemindersScreen() {
       dispatch(updateUser(res.data));
       haptics.success();
       toast.success(enabled ? "Reminder set" : "Reminder off", enabled ? `We'll check in daily at ${pretty(time)}.` : "You won't get daily check-ins.");
-      router.canGoBack() ? router.back() : router.replace("/today");
+      router.canGoBack() ? goBack() : router.replace("/today");
     } else {
       toast.error("Couldn't save", res.message || "Please try again.");
     }
@@ -82,7 +83,7 @@ export default function RemindersScreen() {
     <View style={styles.root}>
       <SafeAreaView style={{ flex: 1 }} edges={["top", "bottom"]}>
         <View style={styles.header}>
-          <IconButton icon="arrow-left" accessibilityLabel="Back" onPress={() => router.back()} />
+          <IconButton icon="arrow-left" accessibilityLabel="Back" onPress={() => goBack()} />
           <SText variant="heading">Daily check-in</SText>
           <View style={{ width: 44 }} />
         </View>

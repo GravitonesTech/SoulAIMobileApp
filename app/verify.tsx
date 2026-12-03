@@ -18,6 +18,7 @@ import {
 } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { goBack } from "@/utils/navigation";
 
 const VALID_OTP = "2528";
 
@@ -86,7 +87,7 @@ export default function VerifyScreen() {
                   activeOpacity={0.7}
                   onPress={() => {
                     console.log("CLicked re enter");
-                    router.back();
+                    goBack();
                   }}
                 >
                   <Text style={styles.bottomLinkText}>Re-enter Phone Number</Text>
