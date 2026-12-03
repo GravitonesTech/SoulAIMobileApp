@@ -160,11 +160,15 @@ export default function TodayScreen() {
 
   // Server decides if now is a good moment (max 1 a day, never after a low mood check).
   const [question, setQuestion] = useState<QuestionCardData | null>(null);
+  const [checkupDue, setCheckupDue] = useState(false);
   useFocusEffect(
     useCallback(() => {
       let alive = true;
       profileFacts.nextQuestion("today").then((res) => {
         if (alive && res.success) setQuestion(res.data ?? null);
+      });
+      apiClient.get<{ due: boolean }>("/users/wellness/checkups", { showToastOnError: false }).then((res) => {
+        if (alive && res.success) setCheckupDue(!!res.data?.due);
       });
       return () => {
         alive = false;
@@ -324,7 +328,23 @@ export default function TodayScreen() {
       </Card>
 
       {/* One gentle "getting to know you" question, when it's a good moment */}
-      {question && (
+      {checkupDue ? (
+        <Pressable
+          onPress={() => router.push("/checkup" as any)}
+          accessibilityRole="button"
+          accessibilityLabel="Your 2-minute check-up is ready"
+          style={({ pressed }) => [styles.checkupCard, pressed && { opacity: 0.88 }]}
+        >
+          <View style={styles.checkupIcon}>
+            <Feather name="activity" size={18} color={Palette.accentInk} />
+          </View>
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={styles.checkupTitle}>Your 2-minute check-up is ready</Text>
+            <Text style={styles.checkupSub}>See how the last two weeks have really been</Text>
+          </View>
+          <Feather name="arrow-right" size={18} color={Palette.textMuted} />
+        </Pressable>
+      ) : question && (
         <QuestionCard
           key={question.key}
           item={question}
@@ -423,6 +443,19 @@ export default function TodayScreen() {
 }
 
 const styles = StyleSheet.create({
+  checkupCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
+    padding: 16,
+    borderRadius: 20,
+    backgroundColor: Palette.surface,
+    borderWidth: 1,
+    borderColor: Palette.border,
+  },
+  checkupIcon: { width: 40, height: 40, borderRadius: 20, backgroundColor: Palette.accent, alignItems: "center", justifyContent: "center" },
+  checkupTitle: { fontFamily: FontFamily.semibold, fontSize: 15, color: Palette.text },
+  checkupSub: { fontFamily: FontFamily.regular, fontSize: 13, color: Palette.textMuted },
   bell: {
     width: 44,
     height: 44,

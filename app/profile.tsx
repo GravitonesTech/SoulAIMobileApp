@@ -487,6 +487,12 @@ export default function ProfileScreen() {
               onPress={() => router.push("/about-you" as any)}
             />
             <Row
+              icon="activity"
+              label="Check-ups"
+              subtitle="A 2-minute check-in every two weeks, and how you're doing over time"
+              onPress={() => router.push("/checkup" as any)}
+            />
+            <Row
               icon="cpu"
               label="What Soul remembers"
               subtitle="See, edit or delete Soul's notes about you"
