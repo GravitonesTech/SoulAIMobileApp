@@ -385,6 +385,7 @@ export default function ChatScreen({ embedded = false }: { embedded?: boolean } 
       user_input: trimmed,
       selected_model: "claude",
       selected_therapy: activeTherapyShort,
+      timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     };
 
     // ── 1. Get the reply (streamed), then reveal it like a person texting ──

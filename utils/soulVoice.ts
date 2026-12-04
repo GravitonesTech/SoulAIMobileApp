@@ -75,7 +75,9 @@ export class SoulVoiceCall {
 
     // Context: fresh from the server when possible, else the copy in the local database.
     let session: SessionData | null = null;
-    const res = await apiClient.post<SessionData>(ENDPOINTS.chat.voiceSession, {});
+    const res = await apiClient.post<SessionData>(ENDPOINTS.chat.voiceSession, {
+      timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    });
     if (res.success && res.data?.client_secret) {
       session = res.data;
       voiceStore.saveContext(this.userKey, session.user_context || "", session.instructions).catch(() => {});
