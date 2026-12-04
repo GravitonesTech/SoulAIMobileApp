@@ -12,6 +12,7 @@ import { apiClient } from "@/utils/api";
 import { moderateScale } from "@/utils/responsive";
 import { toast } from "@/utils/toast";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import { therapyLabel } from "@/utils/therapyLabel";
 import { CallHistory } from "@/components/chat/CallHistory";
 import React, { useCallback, useRef, useState } from "react";
 import {
@@ -145,14 +146,7 @@ export default function ConversationsScreen() {
             id: session.session_id,
             title: displayTitle,
             timestamp: formatTimestamp(session.updated_at || session.created_at),
-            subtitle: `${
-              session.therapy_type
-                ? session.therapy_type
-                    .split("_")
-                    .map((w: string) => w.charAt(0).toUpperCase() + w.slice(1))
-                    .join(" ")
-                : "Supportive"
-            } Therapy`,
+            subtitle: therapyLabel(session.therapy_type),
             therapyType: session.therapy_type,
           };
 
@@ -180,7 +174,7 @@ export default function ConversationsScreen() {
               id: Date.now().toString(),
               title: initialMessage.trim(),
               timestamp: formatTimestamp(new Date().toISOString()),
-              subtitle: "Supportive Therapy",
+              subtitle: "Chat with Soul",
             });
           }
         }
@@ -319,7 +313,8 @@ export default function ConversationsScreen() {
         pathname: "/chat",
         params: {
           title: item.title,
-          therapy: item.subtitle.split("•")[0]?.trim() || "Cognitive Therapy",
+          therapy: item.subtitle.split("•")[0]?.trim() || "Chat with Soul",
+          selected_therapy: item.therapyType || "default",
           sessionId: item.id,
         },
       } as any);

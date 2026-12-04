@@ -1,5 +1,6 @@
 import { TherapistMatch, TherapistMatches } from "@/components/chat/TherapistMatches";
 import { ApproachPicker } from "@/components/chat/ApproachPicker";
+import { approachName } from "@/utils/therapyLabel";
 import { SessionCard } from "@/components/therapist/UpcomingAppointments";
 import { Therapy } from "@/types/therapy";
 import { ReminderSetCard, SoulReminder } from "@/components/chat/SoulReminders";
@@ -212,7 +213,7 @@ export default function ChatScreen({ embedded = false }: { embedded?: boolean } 
   const [approach, setApproach] = useState<{ name: string; short: string } | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
   const activeTherapyShort = (approach?.short ?? selected_therapy ?? "").toLowerCase();
-  const activeTherapyName = approach?.name ?? therapy ?? "Supportive Therapy";
+  const activeTherapyName = approach?.name ?? approachName(selected_therapy, therapy);
   const isKeyboardVisible = useKeyboardVisibility();
   const insets = useSafeAreaInsets();
   const scrollViewRef = useRef<ScrollView>(null);
@@ -520,13 +521,25 @@ export default function ChatScreen({ embedded = false }: { embedded?: boolean } 
 
   const handleNewChatPress = () => startSession();
 
-  // Talk tab: open straight into a new chat.
+  // Talk tab: pick up the latest conversation (saved on the server); a new one only if there's none.
+  // "New chat" starts a fresh one any time.
   const startedRef = useRef(false);
   useEffect(() => {
-    if (embedded && !sessionId && !startedRef.current) {
-      startedRef.current = true;
-      startSession();
-    }
+    if (!embedded || sessionId || startedRef.current) return;
+    startedRef.current = true;
+    (async () => {
+      const res = await apiClient.get<any[]>(ENDPOINTS.chat.sessions, { showToastOnError: false });
+      const latest = res.success && Array.isArray(res.data) ? res.data.find((s) => s.therapy_type !== "breathing_exercise") : null;
+      if (latest?.session_id) {
+        router.setParams({
+          sessionId: latest.session_id,
+          selected_therapy: latest.therapy_type || "default",
+          therapy: approachName(latest.therapy_type),
+        });
+      } else {
+        startSession();
+      }
+    })();
   }, [embedded, sessionId]);
 
   const pickApproach = (t: Therapy) => {
@@ -542,7 +555,7 @@ export default function ChatScreen({ embedded = false }: { embedded?: boolean } 
   };
 
   /** Start a fresh chat in place (Talk tab, "New chat", or picking an approach before talking). */
-  const startSession = async (therapyShort = "supportive", therapyName = "Supportive Therapy") => {
+  const startSession = async (therapyShort = "default", therapyName = "Default") => {
     if (isRealSession && sessionId && messages.some((m) => m.role === "user")) {
       soulChat.refreshMemory(sessionId).catch(() => {});
     }

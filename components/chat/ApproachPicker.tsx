@@ -31,7 +31,10 @@ export function ApproachPicker({
     if (!visible || cache) return;
     apiClient.get<Therapy[]>(ENDPOINTS.master.therapies, { showToastOnError: false }).then((res) => {
       if (res.success && res.data) {
-        cache = res.data.filter((t) => t.status !== false);
+        cache = [
+          { id: 0, name: "Default", short_name: "default", description: "Just talk. Soul listens and uses whatever helps. Recommended.", status: true },
+          ...res.data.filter((t) => t.status !== false),
+        ];
         setItems(cache);
       } else setItems([]);
     });

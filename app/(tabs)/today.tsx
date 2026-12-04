@@ -15,6 +15,7 @@ import { haptics } from "@/utils/haptics";
 import { setAppReady } from "@/utils/notificationService";
 import { Feather } from "@expo/vector-icons";
 import { useFocusEffect, useRouter } from "expo-router";
+import { therapyLabel } from "@/utils/therapyLabel";
 import { QuestionCard } from "@/components/profile/QuestionCard";
 import { QuestionCardData, profileFacts } from "@/utils/profileFacts";
 import { syncUnsentCalls } from "@/utils/soulVoice";
@@ -87,15 +88,7 @@ function greeting() {
   return "Good evening";
 }
 
-function formatTherapy(type?: string) {
-  if (!type) return "Supportive Therapy";
-  return (
-    type
-      .split("_")
-      .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-      .join(" ") + " Therapy"
-  );
-}
+const formatTherapy = (type?: string) => therapyLabel(type);
 
 function sessionDateParts(dateStr: string) {
   const d = new Date(dateStr);
