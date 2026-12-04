@@ -6,12 +6,16 @@ import { FontFamily, Palette, Radius, accentA } from "@/constants/theme";
 import { useAppSelector } from "@/store/hooks";
 import { haptics } from "@/utils/haptics";
 import { goBack } from "@/utils/navigation";
-import { SoulVoiceCall, VoiceStatus } from "@/utils/soulVoice";
+import { SoulVoiceCall, VoiceDisplay, VoiceStatus } from "@/utils/soulVoice";
+import { TherapistMatches } from "@/components/chat/TherapistMatches";
+import { ReminderSetCard } from "@/components/chat/SoulReminders";
+import { SessionCard } from "@/components/therapist/UpcomingAppointments";
+import { router } from "expo-router";
 import { VoiceLine } from "@/utils/voiceStore";
 import { Feather } from "@expo/vector-icons";
 import { useKeepAwake } from "expo-keep-awake";
 import React, { useEffect, useRef, useState } from "react";
-import { Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import Animated, {
   Easing,
   FadeIn,
@@ -45,10 +49,11 @@ export default function VoiceCallScreen() {
   const [error, setError] = useState<string | null>(null);
   const [muted, setMuted] = useState(false);
   const [seconds, setSeconds] = useState(0);
+  const [display, setDisplay] = useState<VoiceDisplay | null>(null);
   const callRef = useRef<SoulVoiceCall | null>(null);
 
   useEffect(() => {
-    const call = new SoulVoiceCall(userKey, { onStatus: setStatus, onLines: setLines, onError: setError });
+    const call = new SoulVoiceCall(userKey, { onStatus: setStatus, onLines: setLines, onError: setError, onDisplay: setDisplay });
     callRef.current = call;
     call.start();
     return () => {
@@ -87,7 +92,16 @@ export default function VoiceCallScreen() {
     callRef.current?.setMuted(next);
   };
 
-  const captions = lines.slice(-3);
+  const captions = lines.slice(display ? -1 : -3);
+
+  const playAfterCall = async (s: any) => {
+    haptics.selection();
+    await callRef.current?.end();
+    router.replace({
+      pathname: "/sound-healing-flow/now-playing",
+      params: { id: String(s.id), url: s.sound, title: s.short_name, artist: "Soul", image: s.image || "" },
+    } as any);
+  };
   const done = status === "ended" || status === "error";
 
   return (
@@ -111,7 +125,38 @@ export default function VoiceCallScreen() {
           {!!error && <Text style={styles.error}>{error}</Text>}
         </View>
 
-        <View style={styles.captions}>
+        {display && (
+          <ScrollView style={styles.cards} contentContainerStyle={{ gap: 10, paddingBottom: 6 }}>
+            {!!display.therapist_matches.length && <TherapistMatches matches={display.therapist_matches} />}
+            {display.reminders_set.map((r: any) => (
+              <ReminderSetCard key={r.id} reminder={r} />
+            ))}
+            {display.sessions_shown.map((a: any) => (
+              <SessionCard
+                key={a.id}
+                appointment={a}
+                onJoin={async () => {
+                  await callRef.current?.end();
+                  router.replace({ pathname: "/call", params: { appointmentId: String(a.id), peerName: a.therapist_name, peerPhoto: a.therapist_photo || "" } } as any);
+                }}
+              />
+            ))}
+            {display.sound && (
+              <Pressable onPress={() => playAfterCall(display.sound)} style={styles.sound} accessibilityRole="button" accessibilityLabel={`Play ${display.sound.short_name} after the call`}>
+                <View style={styles.soundIcon}>
+                  <Feather name="music" size={18} color={Palette.accentInk} />
+                </View>
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text style={styles.soundTitle} numberOfLines={1}>{display.sound.short_name}</Text>
+                  <Text style={styles.soundSub}>Tap to end the call and play</Text>
+                </View>
+                <Feather name="play" size={18} color={Palette.text} />
+              </Pressable>
+            )}
+          </ScrollView>
+        )}
+
+        <View style={[styles.captions, display && { minHeight: 60 }]}>
           {captions.map((l, i) => (
             <Animated.Text
               key={`${lines.length - captions.length + i}`}
@@ -172,6 +217,20 @@ const styles = StyleSheet.create({
   logo: { width: 70, height: 76 },
   status: { fontFamily: FontFamily.semibold, fontSize: 20, color: Palette.text },
   error: { fontFamily: FontFamily.regular, fontSize: 15, lineHeight: 21, color: Palette.textMuted, textAlign: "center" },
+  cards: { maxHeight: 300, marginBottom: 8 },
+  sound: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    padding: 14,
+    borderRadius: Radius.md,
+    backgroundColor: Palette.surface,
+    borderWidth: 1,
+    borderColor: accentA(0.35),
+  },
+  soundIcon: { width: 36, height: 36, borderRadius: 18, backgroundColor: Palette.accent, alignItems: "center", justifyContent: "center" },
+  soundTitle: { fontFamily: FontFamily.semibold, fontSize: 15, color: Palette.text },
+  soundSub: { fontFamily: FontFamily.regular, fontSize: 12, color: Palette.textMuted },
   captions: { minHeight: 150, justifyContent: "flex-end", gap: 10, paddingBottom: 18 },
   caption: { fontFamily: FontFamily.regular, fontSize: 17, lineHeight: 24, color: Palette.text, textAlign: "center" },
   captionUser: { color: Palette.accentFg },

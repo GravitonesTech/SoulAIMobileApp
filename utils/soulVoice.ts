@@ -27,12 +27,22 @@ type SessionData = {
   voice: string;
   instructions: string;
   user_context: string;
+  tools?: any[];
+};
+
+/** Cards a tool asked to show on the call screen. */
+export type VoiceDisplay = {
+  therapist_matches: any[];
+  reminders_set: any[];
+  sessions_shown: any[];
+  sound: any | null;
 };
 
 type Callbacks = {
   onStatus: (s: VoiceStatus) => void;
   onLines: (lines: VoiceLine[]) => void;
   onError: (message: string) => void;
+  onDisplay?: (d: VoiceDisplay) => void;
 };
 
 const SAMPLE_RATE = 16000;
@@ -112,6 +122,7 @@ export class SoulVoiceCall {
             instructions,
             voice: session!.voice,
             turn_detection: { type: "server_vad" },
+            tools: session!.tools ?? [],
             audio: {
               input: { format: { type: "audio/pcm", rate: SAMPLE_RATE } },
               output: { format: { type: "audio/pcm", rate: SAMPLE_RATE } },
@@ -148,6 +159,10 @@ export class SoulVoiceCall {
         break;
       case "response.created":
         this.dropAudio = false;
+        this.responseActive = true;
+        break;
+      case "response.function_call_arguments.done":
+        this.runTool(ev.name, ev.call_id, ev.arguments);
         break;
       case "response.output_audio.delta":
       case "response.audio.delta":
@@ -161,8 +176,10 @@ export class SoulVoiceCall {
         if (ev.delta) this.appendSoul(ev.delta);
         break;
       case "response.done":
+        this.responseActive = false;
         this.closeSoulLine();
         this.setStatus("listening");
+        this.maybeContinue();
         break;
       case "input_audio_buffer.speech_started":
         // They started talking over Soul: stop what's playing and skip the rest of that reply.
@@ -178,6 +195,44 @@ export class SoulVoiceCall {
       case "error":
         console.warn("[voice] server error", ev.error ?? ev);
         break;
+    }
+  }
+
+  // Tool calls: run each through our backend, hand the result back to Grok, then let it answer.
+  private responseActive = false;
+  private pendingTools = 0;
+  private toolsDone = false;
+
+  private async runTool(name: string, callId: string, args: unknown) {
+    if (!name || !callId) return;
+    this.pendingTools++;
+    let output = JSON.stringify({ error: "tool failed" });
+    try {
+      const res = await apiClient.post<{ output: string; display: VoiceDisplay }>(
+        ENDPOINTS.chat.voiceTool,
+        { name, arguments: args ?? {} },
+        { showToastOnError: false },
+      );
+      if (res.success && res.data) {
+        output = res.data.output;
+        const d = res.data.display;
+        if (d && (d.therapist_matches?.length || d.reminders_set?.length || d.sessions_shown?.length || d.sound)) {
+          this.cb.onDisplay?.(d);
+        }
+      }
+    } catch {}
+    if (!this.ended && this.ws?.readyState === WebSocket.OPEN) {
+      this.ws.send(JSON.stringify({ type: "conversation.item.create", item: { type: "function_call_output", call_id: callId, output } }));
+    }
+    this.pendingTools--;
+    this.toolsDone = true;
+    this.maybeContinue();
+  }
+
+  private maybeContinue() {
+    if (this.toolsDone && this.pendingTools === 0 && !this.responseActive && !this.ended) {
+      this.toolsDone = false;
+      this.ws?.send(JSON.stringify({ type: "response.create" }));
     }
   }
 

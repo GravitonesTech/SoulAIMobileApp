@@ -116,6 +116,8 @@ export const ENDPOINTS = {
     summary: (sessionId: string) => `/chat/sessions/${sessionId}/summary`,
     /** POST — start a voice call with Soul (xAI token + instructions + user context) */
     voiceSession: "/chat/chat/voice/session",
+    /** POST { name, arguments } — run a tool Soul asked for during a voice call */
+    voiceTool: "/chat/chat/voice/tool",
     /** POST — after a call, let Soul remember it { call_id, lines } */
     voiceTranscript: "/chat/chat/voice/transcript",
     /** GET / PUT { profile?, enabled? } / DELETE — what Soul remembers about the user */
