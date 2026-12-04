@@ -6,6 +6,8 @@
 import { FontFamily, Palette, Radius, accentA } from "@/constants/theme";
 import { haptics } from "@/utils/haptics";
 import * as Speech from "expo-speech";
+import { setAudioModeAsync } from "expo-audio";
+import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
 import { Feather } from "@expo/vector-icons";
 import React, { useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
@@ -97,8 +99,8 @@ const ROUND_LINES = ["", "That's it.", "Nice and slow.", "Last one. Take your ti
 
 function buildScript(): Step[] {
   const steps: Step[] = [
-    { phase: "settle", secs: 3, line: "Okay. Get comfortable wherever you are.", say: "Okay. Get comfortable." },
-    { phase: "settle", secs: 3, line: "Let your shoulders drop. Unclench your jaw.", say: "Let your shoulders drop." },
+    { phase: "settle", secs: 4, line: "Close your eyes if you like. I’ll guide you with my voice.", say: "Close your eyes if you like. I'll guide you." },
+    { phase: "settle", secs: 4, line: "Let your shoulders drop. Unclench your jaw.", say: "Let your shoulders drop." },
   ];
   for (let r = 0; r < 4; r++) {
     const lead = ROUND_LINES[r];
@@ -121,11 +123,13 @@ function Breathing({ onDone }: { onDone?: (text: string) => void }) {
 
   const circle = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
 
+  const voiceId = useRef<string | undefined>(undefined);
   const stop = () => {
     if (timer.current) clearInterval(timer.current);
     timer.current = null;
     cancelAnimation(scale);
     Speech.stop();
+    deactivateKeepAwake("breathing");
   };
   useEffect(() => stop, []);
   useEffect(() => {
@@ -133,21 +137,50 @@ function Breathing({ onDone }: { onDone?: (text: string) => void }) {
     if (!voice) Speech.stop();
   }, [voice]);
 
+  const say = (text: string, rate = 0.8) => {
+    if (!voiceRef.current) return;
+    Speech.speak(text, { language: "en-IN", rate, pitch: 0.95, voice: voiceId.current });
+  };
+
   const enter = (i: number) => {
     const st = script[i];
     setStepIdx(i);
     setCount(1);
     if (st.phase === "in") scale.value = withTiming(1, { duration: st.secs * 1000, easing: Easing.inOut(Easing.quad) });
     if (st.phase === "out") scale.value = withTiming(0.55, { duration: st.secs * 1000, easing: Easing.inOut(Easing.quad) });
-    if (st.phase !== "settle") haptics.light();
-    if (voiceRef.current && st.say) {
+    // Feel the rhythm with eyes closed: a different buzz for in, hold and out.
+    if (st.phase === "in") haptics.medium();
+    if (st.phase === "hold") haptics.selection();
+    if (st.phase === "out") haptics.light();
+    if (st.say) {
       Speech.stop();
-      Speech.speak(st.say, { language: "en-IN", rate: 0.82, pitch: 0.95 });
+      say(st.say, 0.82);
     }
   };
 
-  const start = () => {
+  // Soft spoken count between cues ("two… three… four"), like a person counting with you.
+  const WORDS = ["", "one", "two", "three", "four", "five", "six"];
+  const tick = (i: number, sec: number) => {
+    const st = script[i];
+    if (st.phase !== "settle") say(WORDS[sec] ?? "", 0.75);
+  };
+
+  const start = async () => {
     haptics.selection();
+    // Play the voice even on silent mode, and keep the screen awake for the minute.
+    setAudioModeAsync({ playsInSilentMode: true }).catch(() => {});
+    activateKeepAwakeAsync("breathing").catch(() => {});
+    if (!voiceId.current) {
+      try {
+        const voices = await Speech.getAvailableVoicesAsync();
+        const en = voices.filter((v) => v.language?.toLowerCase().startsWith("en"));
+        const best =
+          en.find((v) => /en-in/i.test(v.language) && String(v.quality).toLowerCase().includes("enhanced")) ||
+          en.find((v) => String(v.quality).toLowerCase().includes("enhanced")) ||
+          en.find((v) => /en-in/i.test(v.language));
+        voiceId.current = best?.identifier;
+      } catch {}
+    }
     setState("running");
     scale.value = 0.55;
     let i = 0;
@@ -161,13 +194,14 @@ function Breathing({ onDone }: { onDone?: (text: string) => void }) {
         if (i >= script.length) {
           stop();
           haptics.success();
-          if (voiceRef.current) Speech.speak("Well done. Notice how you feel now.", { language: "en-IN", rate: 0.85 });
+          say("Well done. Gently open your eyes, and notice how you feel.", 0.82);
           setState("done");
           return;
         }
         enter(i);
       } else {
         setCount(sec);
+        tick(i, sec);
       }
     }, 1000);
   };
@@ -199,7 +233,7 @@ function Breathing({ onDone }: { onDone?: (text: string) => void }) {
       ) : state === "idle" ? (
         <>
           <Text style={styles.body}>
-            About a minute. I’ll talk you through it: in for 4, hold for 2, out for 6, four times.
+            About a minute. You can close your eyes: I’ll count with you out loud (in 4, hold 2, out 6, four times), and your phone gently buzzes at each change.
           </Text>
           <View style={styles.startRow}>
             <Btn label="Start" onPress={start} />
