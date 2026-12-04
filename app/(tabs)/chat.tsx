@@ -352,6 +352,26 @@ export default function ChatScreen({ embedded = false }: { embedded?: boolean } 
     // Programmatic sends (like initialMessage) shouldn't be blocked by stale loading/animating states
     if (!isProgrammatic && (isLoading || isAnimating)) return;
 
+    // Never send into a missing session (it wouldn't be saved): start one first.
+    let sid = sessionId && isNaN(Number(sessionId)) ? sessionId : "";
+    if (!sid) {
+      const created = await apiClient.post<any>(
+        ENDPOINTS.chat.sessions,
+        { therapy_type: activeTherapyShort || "default", title: "New Chat" },
+        { showToastOnError: false },
+      );
+      sid = created.success ? created.data?.session_id || "" : "";
+      if (!sid) {
+        toast.error("Couldn’t start the chat", "Please check your connection and try again.");
+        return;
+      }
+      // Adopt it without resetting the screen or reloading history mid-send.
+      prevSessionIdRef.current = sid;
+      isNewSessionRef.current = true;
+      router.setParams({ sessionId: sid, selected_therapy: activeTherapyShort || "default" });
+      if (embedded) openRef.current = { sessionId: sid, selected_therapy: activeTherapyShort || "default" };
+    }
+
     // Cancel any previous ongoing request
     if (abortControllerRef.current) {
       abortControllerRef.current.abort();
@@ -382,7 +402,7 @@ export default function ChatScreen({ embedded = false }: { embedded?: boolean } 
     }, readMs);
 
     const requestBody = {
-      session_id: sessionId || "",
+      session_id: sid,
       user_input: trimmed,
       selected_model: "claude",
       selected_therapy: activeTherapyShort,
@@ -521,12 +541,23 @@ export default function ChatScreen({ embedded = false }: { embedded?: boolean } 
 
   const handleNewChatPress = () => startSession();
 
-  // Talk tab: pick up the latest conversation (saved on the server); a new one only if there's none.
-  // "New chat" starts a fresh one any time.
-  const startedRef = useRef(false);
+  // Talk tab: pick up the open (or latest saved) conversation; a new one only if there's none.
+  // "New chat" starts a fresh one any time. If the tab's params get cleared (switching tabs), the
+  // conversation that was open is restored rather than lost.
+  const openRef = useRef<{ sessionId: string; selected_therapy?: string; therapy?: string } | null>(null);
   useEffect(() => {
-    if (!embedded || sessionId || startedRef.current) return;
-    startedRef.current = true;
+    if (embedded && sessionId && isNaN(Number(sessionId))) {
+      openRef.current = { sessionId, selected_therapy: selected_therapy || undefined, therapy: therapy || undefined };
+    }
+  }, [embedded, sessionId, selected_therapy, therapy]);
+  const resumingRef = useRef(false);
+  useEffect(() => {
+    if (!embedded || sessionId || resumingRef.current) return;
+    if (openRef.current) {
+      router.setParams(openRef.current);
+      return;
+    }
+    resumingRef.current = true;
     (async () => {
       const res = await apiClient.get<any[]>(ENDPOINTS.chat.sessions, { showToastOnError: false });
       const latest = res.success && Array.isArray(res.data) ? res.data.find((s) => s.therapy_type !== "breathing_exercise") : null;
@@ -537,8 +568,9 @@ export default function ChatScreen({ embedded = false }: { embedded?: boolean } 
           therapy: approachName(latest.therapy_type),
         });
       } else {
-        startSession();
+        await startSession();
       }
+      resumingRef.current = false;
     })();
   }, [embedded, sessionId]);
 

@@ -62,7 +62,8 @@ export function SoulTabBar({ state, navigation }: BottomTabBarProps) {
                 });
                 if (!isFocused && !event.defaultPrevented) {
                   Haptics.selectionAsync().catch(() => {});
-                  navigation.navigate(route.name as never);
+                  // Keep the tab's own state (e.g. the open chat in Talk) when switching back to it.
+                  navigation.navigate({ name: route.name, params: route.params, merge: true } as never);
                 }
               }}
               style={[styles.item, isFocused ? styles.itemActive : null]}
