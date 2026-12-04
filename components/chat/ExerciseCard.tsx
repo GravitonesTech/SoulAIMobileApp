@@ -1,10 +1,11 @@
 /**
  * Exercises Soul can start inside the chat:
  *  - grounding: the 5-4-3-2-1 senses exercise, one step at a time
- *  - breathing: one minute of slow breathing (4 s in, 6 s out) with a guide circle
+ *  - breathing: a guided minute (in 4, hold 2, out 6, four rounds) talked through like a person would
  */
 import { FontFamily, Palette, Radius, accentA } from "@/constants/theme";
 import { haptics } from "@/utils/haptics";
+import * as Speech from "expo-speech";
 import { Feather } from "@expo/vector-icons";
 import React, { useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
@@ -85,79 +86,155 @@ const IN_MS = 4000;
 const OUT_MS = 6000;
 const TOTAL_S = 60;
 
+/**
+ * Guided breathing, the way a person would talk you through it: a few settling lines, then four
+ * slow rounds of in 4 / hold 2 / out 6 with the count, short encouragement between rounds, an
+ * optional soft voice, and a check-in at the end that goes back to Soul.
+ */
+type Step = { phase: "settle" | "in" | "hold" | "out"; secs: number; line: string; say?: string };
+
+const ROUND_LINES = ["", "That's it.", "Nice and slow.", "Last one. Take your time."];
+
+function buildScript(): Step[] {
+  const steps: Step[] = [
+    { phase: "settle", secs: 3, line: "Okay. Get comfortable wherever you are.", say: "Okay. Get comfortable." },
+    { phase: "settle", secs: 3, line: "Let your shoulders drop. Unclench your jaw.", say: "Let your shoulders drop." },
+  ];
+  for (let r = 0; r < 4; r++) {
+    const lead = ROUND_LINES[r];
+    steps.push({ phase: "in", secs: 4, line: `${lead ? lead + " " : ""}Breathe in through your nose…`, say: lead ? `${lead} Breathe in` : "Breathe in" });
+    steps.push({ phase: "hold", secs: 2, line: "Hold it gently…", say: "Hold" });
+    steps.push({ phase: "out", secs: 6, line: "And out, slowly, through your mouth…", say: "And out, slowly" });
+  }
+  return steps;
+}
+
 function Breathing({ onDone }: { onDone?: (text: string) => void }) {
   const [state, setState] = useState<"idle" | "running" | "done">("idle");
-  const [left, setLeft] = useState(TOTAL_S);
-  const [phase, setPhase] = useState<"in" | "out">("in");
-  const scale = useSharedValue(0.6);
-  const timers = useRef<ReturnType<typeof setInterval>[]>([]);
+  const [stepIdx, setStepIdx] = useState(0);
+  const [count, setCount] = useState(0);
+  const [voice, setVoice] = useState(true);
+  const voiceRef = useRef(true);
+  const script = useRef(buildScript()).current;
+  const scale = useSharedValue(0.55);
+  const timer = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const circle = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
 
-  const stopAll = () => {
-    timers.current.forEach(clearInterval);
-    timers.current = [];
+  const stop = () => {
+    if (timer.current) clearInterval(timer.current);
+    timer.current = null;
     cancelAnimation(scale);
+    Speech.stop();
   };
-  useEffect(() => stopAll, []);
+  useEffect(() => stop, []);
+  useEffect(() => {
+    voiceRef.current = voice;
+    if (!voice) Speech.stop();
+  }, [voice]);
+
+  const enter = (i: number) => {
+    const st = script[i];
+    setStepIdx(i);
+    setCount(1);
+    if (st.phase === "in") scale.value = withTiming(1, { duration: st.secs * 1000, easing: Easing.inOut(Easing.quad) });
+    if (st.phase === "out") scale.value = withTiming(0.55, { duration: st.secs * 1000, easing: Easing.inOut(Easing.quad) });
+    if (st.phase !== "settle") haptics.light();
+    if (voiceRef.current && st.say) {
+      Speech.stop();
+      Speech.speak(st.say, { language: "en-IN", rate: 0.82, pitch: 0.95 });
+    }
+  };
 
   const start = () => {
-    haptics.light();
+    haptics.selection();
     setState("running");
-    setLeft(TOTAL_S);
-    setPhase("in");
-    scale.value = 0.6;
-    scale.value = withRepeat(
-      withSequence(
-        withTiming(1, { duration: IN_MS, easing: Easing.inOut(Easing.quad) }),
-        withTiming(0.6, { duration: OUT_MS, easing: Easing.inOut(Easing.quad) }),
-      ),
-      -1,
-    );
-    let t = 0;
-    timers.current.push(
-      setInterval(() => {
-        t += 1;
-        const inCycle = (t * 1000) % (IN_MS + OUT_MS);
-        setPhase(inCycle < IN_MS ? "in" : "out");
-        setLeft(TOTAL_S - t);
-        if (t >= TOTAL_S) {
-          stopAll();
-          scale.value = withTiming(0.6, { duration: 600 });
+    scale.value = 0.55;
+    let i = 0;
+    let sec = 1;
+    enter(0);
+    timer.current = setInterval(() => {
+      sec += 1;
+      if (sec > script[i].secs) {
+        i += 1;
+        sec = 1;
+        if (i >= script.length) {
+          stop();
           haptics.success();
+          if (voiceRef.current) Speech.speak("Well done. Notice how you feel now.", { language: "en-IN", rate: 0.85 });
           setState("done");
+          return;
         }
-      }, 1000),
-    );
+        enter(i);
+      } else {
+        setCount(sec);
+      }
+    }, 1000);
   };
 
+  const finish = (feeling: string) => {
+    haptics.selection();
+    onDone?.(`I did the breathing with you. I feel ${feeling}.`);
+  };
+
+  const st = script[stepIdx];
+  const round = Math.min(4, Math.floor(Math.max(0, stepIdx - 2) / 3) + 1);
+
   return (
-    <Shell icon="wind" title="One minute of breathing">
+    <Shell icon="wind" title="Breathe with me">
       {state === "done" ? (
         <>
-          <Text style={styles.big}>Nicely done.</Text>
-          <Text style={styles.body}>Notice your shoulders and your breath now.</Text>
-          {onDone && <Btn label="Tell Soul how I feel" onPress={() => onDone("I finished the breathing exercise.")} />}
+          <Text style={styles.big}>Well done 🙂</Text>
+          <Text style={styles.body}>Notice your breath and your shoulders now. How do you feel?</Text>
+          {onDone && (
+            <View style={styles.feelRow}>
+              {["calmer", "about the same", "still anxious"].map((f) => (
+                <Pressable key={f} onPress={() => finish(f)} style={({ pressed }) => [styles.feel, pressed && { opacity: 0.8 }]} accessibilityRole="button">
+                  <Text style={styles.feelText}>{f.charAt(0).toUpperCase() + f.slice(1)}</Text>
+                </Pressable>
+              ))}
+            </View>
+          )}
+        </>
+      ) : state === "idle" ? (
+        <>
+          <Text style={styles.body}>
+            About a minute. I’ll talk you through it: in for 4, hold for 2, out for 6, four times.
+          </Text>
+          <View style={styles.startRow}>
+            <Btn label="Start" onPress={start} />
+            <VoiceToggle on={voice} onToggle={() => setVoice((v) => !v)} />
+          </View>
         </>
       ) : (
         <>
           <View style={styles.breathBox}>
             <Animated.View style={[styles.breathCircle, circle]} />
-            <Text style={styles.breathLabel}>
-              {state === "idle" ? "Ready?" : phase === "in" ? "Breathe in" : "Breathe out"}
-            </Text>
+            {st.phase === "settle" ? (
+              <Feather name="feather" size={26} color={Palette.accentFg} />
+            ) : (
+              <Text style={styles.breathCount}>{count}</Text>
+            )}
           </View>
-          {state === "idle" ? (
-            <>
-              <Text style={styles.body}>Breathe in for 4 seconds as the circle grows, and out for 6 as it shrinks.</Text>
-              <Btn label="Start" onPress={start} />
-            </>
-          ) : (
-            <Text style={[styles.body, { textAlign: "center" }]}>{left}s left</Text>
-          )}
+          <Animated.Text key={stepIdx} entering={FadeIn.duration(400)} style={styles.guide}>
+            {st.line}
+          </Animated.Text>
+          <View style={styles.runFoot}>
+            <Text style={styles.small}>{st.phase === "settle" ? "Settling in" : `Breath ${round} of 4`}</Text>
+            <VoiceToggle on={voice} onToggle={() => setVoice((v) => !v)} />
+          </View>
         </>
       )}
     </Shell>
+  );
+}
+
+function VoiceToggle({ on, onToggle }: { on: boolean; onToggle: () => void }) {
+  return (
+    <Pressable onPress={onToggle} hitSlop={8} accessibilityRole="button" accessibilityLabel={on ? "Turn voice guide off" : "Turn voice guide on"} style={styles.voice}>
+      <Feather name={on ? "volume-2" : "volume-x"} size={16} color={Palette.textMuted} />
+      <Text style={styles.small}>{on ? "Voice on" : "Voice off"}</Text>
+    </Pressable>
   );
 }
 
@@ -193,5 +270,14 @@ const styles = StyleSheet.create({
   btnText: { fontFamily: FontFamily.semibold, fontSize: 14, color: Palette.accentInk },
   breathBox: { height: 170, alignItems: "center", justifyContent: "center" },
   breathCircle: { position: "absolute", width: 150, height: 150, borderRadius: 75, backgroundColor: accentA(0.25), borderWidth: 2, borderColor: Palette.accentFg },
+  breathCount: { fontFamily: FontFamily.bold, fontSize: 34, color: Palette.text },
+  guide: { fontFamily: FontFamily.medium, fontSize: 15, lineHeight: 21, color: Palette.text, textAlign: "center", minHeight: 42 },
+  runFoot: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  startRow: { flexDirection: "row", alignItems: "center", gap: 16 },
+  small: { fontFamily: FontFamily.regular, fontSize: 12, color: Palette.textMuted },
+  voice: { flexDirection: "row", alignItems: "center", gap: 6 },
+  feelRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  feel: { paddingHorizontal: 14, paddingVertical: 9, borderRadius: Radius.pill, borderWidth: 1, borderColor: Palette.accent },
+  feelText: { fontFamily: FontFamily.medium, fontSize: 13, color: Palette.accentFg },
   breathLabel: { fontFamily: FontFamily.semibold, fontSize: 18, color: Palette.text },
 });
