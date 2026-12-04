@@ -43,7 +43,7 @@ const MOODS: {
   {
     id: "good",
     label: "Good",
-    glow: "#B6D35A",
+    glow: "#A8CF6A",
     suggestion: "Keep the momentum with a short breathing reset.",
     cta: "Breathe",
     route: "/breathing",
@@ -51,7 +51,7 @@ const MOODS: {
   {
     id: "okay",
     label: "Okay",
-    glow: "#C9C9CF",
+    glow: "#E5D49A",
     suggestion: "A short chat can help you sort through your thoughts.",
     cta: "Talk",
     route: "/talk",
@@ -59,7 +59,7 @@ const MOODS: {
   {
     id: "low",
     label: "Low",
-    glow: "#8E8E96",
+    glow: "#A9B8D0",
     suggestion: "You don't have to carry it alone. Talk it through?",
     cta: "Talk",
     route: "/talk",
@@ -67,7 +67,7 @@ const MOODS: {
   {
     id: "hard",
     label: "Hard",
-    glow: "#FF9A90",
+    glow: "#F2A69C",
     suggestion: "Let's slow down together, or reach a real person now.",
     cta: "Support",
     route: "/human-therapists",
@@ -261,7 +261,8 @@ export default function TodayScreen() {
       )}
 
       {/* Mood check-in */}
-      <Card padding={Space.lg + 2} style={{ gap: 14 }}>
+      <Card padding={Space.lg} style={{ gap: 14 }}>
+        <Text style={styles.moodPrompt}>{picked ? "Thanks for checking in" : "Tap how you feel right now"}</Text>
         <View style={styles.moodRow}>
           {MOODS.map((m) => {
             const on = m.id === mood;
@@ -275,12 +276,11 @@ export default function TodayScreen() {
                   haptics.light();
                   setMood(m.id);
                 }}
-                style={[styles.moodItem, on ? styles.moodItemOn : styles.moodItemOff]}
+                style={[styles.moodItem, mood && !on && { opacity: 0.45 }]}
               >
-                <MoodFace mood={m.id} color={m.glow} selected={on} />
-                <Text style={[styles.moodLabel, { color: on ? Palette.ink : Palette.textSoft }]}>
-                  {m.label}
-                </Text>
+                <MoodFace mood={m.id} color={m.glow} selected={on} size={44} />
+                <Text style={[styles.moodLabel, on && styles.moodLabelOn]}>{m.label}</Text>
+                <View style={[styles.moodDot, on && { backgroundColor: m.glow }]} />
               </Pressable>
             );
           })}
@@ -521,26 +521,30 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 8,
   },
+  moodPrompt: {
+    fontFamily: FontFamily.medium,
+    fontSize: 13,
+    color: Palette.textMuted,
+  },
   moodRow: {
     flexDirection: "row",
-    gap: 8,
+    justifyContent: "space-between",
   },
   moodItem: {
     flex: 1,
     alignItems: "center",
-    gap: 10,
-    paddingTop: 14,
-    paddingBottom: 12,
-    borderRadius: Radius.md,
-    borderWidth: 1,
+    gap: 8,
+    paddingVertical: 4,
   },
-  moodItemOn: {
-    backgroundColor: Palette.mist,
-    borderColor: Palette.mist,
+  moodLabelOn: {
+    color: Palette.text,
+    fontFamily: FontFamily.bold,
   },
-  moodItemOff: {
-    backgroundColor: Palette.surfaceRaised,
-    borderColor: fgA(0.06),
+  moodDot: {
+    width: 5,
+    height: 5,
+    borderRadius: 3,
+    backgroundColor: "transparent",
   },
   moodOrb: {
     width: 22,
@@ -551,8 +555,9 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 0 },
   },
   moodLabel: {
-    fontFamily: FontFamily.semibold,
+    fontFamily: FontFamily.medium,
     fontSize: 13,
+    color: Palette.textSoft,
   },
   suggestion: {
     flexDirection: "row",
