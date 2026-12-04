@@ -12,6 +12,7 @@ import { apiClient } from "@/utils/api";
 import { moderateScale } from "@/utils/responsive";
 import { toast } from "@/utils/toast";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import { CallHistory } from "@/components/chat/CallHistory";
 import React, { useCallback, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -358,6 +359,9 @@ export default function ConversationsScreen() {
           >
             {/* Quick actions */}
             <QuickActionsCard />
+
+            {/* Voice calls with Soul (stored on this phone, summaries from Soul's memory) */}
+            <CallHistory />
 
             {totalCount > 0 && (
               <View style={styles.search}>

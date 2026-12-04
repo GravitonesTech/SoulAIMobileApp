@@ -17,6 +17,7 @@ import { Feather } from "@expo/vector-icons";
 import { useFocusEffect, useRouter } from "expo-router";
 import { QuestionCard } from "@/components/profile/QuestionCard";
 import { QuestionCardData, profileFacts } from "@/utils/profileFacts";
+import { syncUnsentCalls } from "@/utils/soulVoice";
 import React, { useCallback, useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
@@ -161,12 +162,14 @@ export default function TodayScreen() {
   // Server decides if now is a good moment (max 1 a day, never after a low mood check).
   const [question, setQuestion] = useState<QuestionCardData | null>(null);
   const [checkupDue, setCheckupDue] = useState(false);
+  const callUserKey = useAppSelector((st) => String(st.auth.user?.id ?? st.auth.user?.email ?? "me"));
   useFocusEffect(
     useCallback(() => {
       let alive = true;
       profileFacts.nextQuestion("today").then((res) => {
         if (alive && res.success) setQuestion(res.data ?? null);
       });
+      syncUnsentCalls(callUserKey);
       apiClient.get<{ due: boolean }>("/users/wellness/checkups", { showToastOnError: false }).then((res) => {
         if (alive && res.success) setCheckupDue(!!res.data?.due);
       });

@@ -71,6 +71,8 @@ export class SoulVoiceCall {
   private ended = false;
   private dropAudio = false;
   private startedAt = new Date();
+  private callId = String(this.startedAt.getTime());
+  private saveTimer: ReturnType<typeof setInterval> | null = null;
   private status: VoiceStatus = "connecting";
 
   constructor(private userKey: string, private cb: Callbacks) {}
@@ -104,6 +106,11 @@ export class SoulVoiceCall {
     const instructions = [session.instructions, context, callNotes].filter(Boolean).join("\n\n");
 
     await initialize();
+    // Save the call every minute, so it isn't lost if the app is closed mid-call.
+    this.saveTimer = setInterval(() => {
+      const secs = (Date.now() - this.startedAt.getTime()) / 1000;
+      voiceStore.saveCall(this.userKey, this.callId, this.startedAt, secs, this.lines).catch(() => {});
+    }, 60_000);
     this.subs.push(
       addExpoTwoWayAudioEventListener("onMicrophoneData", (ev) => {
         if (this.muted || !this.ws || this.ws.readyState !== WebSocket.OPEN) return;
@@ -155,6 +162,14 @@ export class SoulVoiceCall {
           this.setStatus("listening");
           // Soul says hello first.
           this.ws?.send(JSON.stringify({ type: "response.create" }));
+          // Ask for a transcript of what they say (for captions and memory). Sent on its own so a
+          // rejected option can't break the main session settings.
+          this.ws?.send(
+            JSON.stringify({
+              type: "session.update",
+              session: { audio: { input: { transcription: { model: "grok-transcribe" } } } },
+            }),
+          );
         }
         break;
       case "response.created":
@@ -289,17 +304,14 @@ export class SoulVoiceCall {
     const duration = (Date.now() - this.startedAt.getTime()) / 1000;
     this.cleanup();
     this.cb.onStatus("ended");
-    await voiceStore.saveCall(this.userKey, this.startedAt, duration, this.lines).catch(() => {});
-    // Let Soul remember the call in chat too (the server keeps notes, not the transcript).
-    if (this.lines.filter((l) => l.who === "user").length >= 2) {
-      apiClient
-        .post(ENDPOINTS.chat.voiceTranscript, { call_id: String(this.startedAt.getTime()), lines: this.lines.slice(-80) })
-        .catch(() => {});
-    }
+    await voiceStore.saveCall(this.userKey, this.callId, this.startedAt, duration, this.lines).catch(() => {});
+    await sendCallToMemory(this.callId, this.lines);
   }
 
   private cleanup() {
     this.ended = true;
+    if (this.saveTimer) clearInterval(this.saveTimer);
+    this.saveTimer = null;
     this.subs.forEach((s) => s.remove());
     this.subs = [];
     try {
@@ -311,4 +323,27 @@ export class SoulVoiceCall {
       tearDown();
     } catch {}
   }
+}
+
+
+/** Let Soul remember a call in chat too (the server keeps notes and a summary, not the transcript). */
+async function sendCallToMemory(callId: string, lines: VoiceLine[]) {
+  if (lines.filter((l) => l.who === "user").length < 2) {
+    await voiceStore.markSent(callId).catch(() => {});
+    return;
+  }
+  const res = await apiClient
+    .post(ENDPOINTS.chat.voiceTranscript, { call_id: callId, lines: lines.slice(-80) }, { showToastOnError: false })
+    .catch(() => null);
+  if (res?.success) await voiceStore.markSent(callId).catch(() => {});
+}
+
+/** Send calls that never reached the server (app closed mid-call, or offline). Safe to call often. */
+export async function syncUnsentCalls(userKey: string) {
+  try {
+    const calls = await voiceStore.recentCalls(userKey, 10);
+    for (const c of calls) {
+      if (!c.sent) await sendCallToMemory(c.callId, c.lines);
+    }
+  } catch {}
 }

@@ -9,7 +9,7 @@
 import * as SQLite from "expo-sqlite";
 
 export type VoiceLine = { who: "user" | "soul"; text: string };
-export type VoiceCallRecord = { id: number; startedAt: string; durationSec: number; lines: VoiceLine[] };
+export type VoiceCallRecord = { id: number; callId: string; startedAt: string; durationSec: number; lines: VoiceLine[]; sent: boolean };
 
 const KEEP_CALLS = 10;
 let dbPromise: Promise<SQLite.SQLiteDatabase> | null = null;
@@ -35,6 +35,16 @@ function db() {
           lines TEXT NOT NULL
         );
       `);
+      // Added later: a stable call id (to save during the call) and whether the server has it.
+      for (const sql of [
+        "ALTER TABLE voice_calls ADD COLUMN call_id TEXT",
+        "ALTER TABLE voice_calls ADD COLUMN sent INTEGER NOT NULL DEFAULT 0",
+      ]) {
+        try {
+          await d.execAsync(sql);
+        } catch {}
+      }
+      await d.execAsync("CREATE UNIQUE INDEX IF NOT EXISTS ix_voice_calls_call_id ON voice_calls(call_id)");
       return d;
     })();
   }
@@ -64,13 +74,16 @@ export const voiceStore = {
     return row ?? null;
   },
 
-  async saveCall(userKey: string, startedAt: Date, durationSec: number, lines: VoiceLine[]) {
+  /** Save (or update) a call; called every minute during the call and once at the end. */
+  async saveCall(userKey: string, callId: string, startedAt: Date, durationSec: number, lines: VoiceLine[]) {
     const kept = lines.filter((l) => l.text.trim()).slice(-40);
     if (!kept.length) return;
     const d = await db();
     await d.runAsync(
-      "INSERT INTO voice_calls (user_key, started_at, duration_sec, lines) VALUES (?, ?, ?, ?)",
+      `INSERT INTO voice_calls (user_key, call_id, started_at, duration_sec, lines, sent) VALUES (?, ?, ?, ?, ?, 0)
+       ON CONFLICT(call_id) DO UPDATE SET duration_sec = excluded.duration_sec, lines = excluded.lines`,
       userKey,
+      callId,
       startedAt.toISOString(),
       Math.round(durationSec),
       JSON.stringify(kept),
@@ -86,8 +99,8 @@ export const voiceStore = {
 
   async recentCalls(userKey: string, limit = 3): Promise<VoiceCallRecord[]> {
     const d = await db();
-    const rows = await d.getAllAsync<{ id: number; started_at: string; duration_sec: number; lines: string }>(
-      "SELECT id, started_at, duration_sec, lines FROM voice_calls WHERE user_key = ? ORDER BY id DESC LIMIT ?",
+    const rows = await d.getAllAsync<{ id: number; call_id: string | null; started_at: string; duration_sec: number; lines: string; sent: number }>(
+      "SELECT id, call_id, started_at, duration_sec, lines, sent FROM voice_calls WHERE user_key = ? ORDER BY id DESC LIMIT ?",
       userKey,
       limit,
     );
@@ -96,8 +109,18 @@ export const voiceStore = {
       try {
         lines = JSON.parse(r.lines);
       } catch {}
-      return { id: r.id, startedAt: r.started_at, durationSec: r.duration_sec, lines };
+      return { id: r.id, callId: r.call_id || String(r.id), startedAt: r.started_at, durationSec: r.duration_sec, lines, sent: !!r.sent };
     });
+  },
+
+  async markSent(callId: string) {
+    const d = await db();
+    await d.runAsync("UPDATE voice_calls SET sent = 1 WHERE call_id = ?", callId);
+  },
+
+  async deleteCall(callId: string) {
+    const d = await db();
+    await d.runAsync("DELETE FROM voice_calls WHERE call_id = ?", callId);
   },
 
   /** A few lines about recent calls for Soul's instructions (what the person said, newest first). */
