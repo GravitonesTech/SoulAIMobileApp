@@ -46,14 +46,22 @@ const styleFor = (t: string) => TYPE_STYLE[t] ?? { icon: "bell" as FeatherName, 
 /** Where tapping a notification should take the user. */
 function routeFor(n: InboxItem): string | null {
   switch (n.notification_type) {
+    // Sessions: bookings, session reminders, cancellations, payments, reviews
     case "BOOKING":
     case "REMINDER":
     case "CANCELLATION":
     case "FEEDBACK":
+    case "REVIEW":
     case "PAYMENT_FAILED":
+    case "SESSION_COMPLETED":
       return "/(tabs)/human-therapists";
+    // Soul
     case "SOUL_CHECKIN":
       return "/(tabs)/talk";
+    case "SOUL_REMINDER":
+      return "/reminders";
+    case "WELLNESS_CHECKIN":
+      return "/(tabs)/today";
     default:
       return null; // announcements / system: reading is the action
   }
@@ -212,7 +220,10 @@ export default function NotificationsScreen() {
                               {n.message}
                             </Text>
                           </View>
-                          {!n.is_read && <View style={styles.dot} />}
+                          <View style={styles.trail}>
+                            {!n.is_read && <View style={styles.dot} />}
+                            {!!routeFor(n) && <Feather name="chevron-right" size={16} color={Palette.textSubtle} />}
+                          </View>
                         </Pressable>
                       </Animated.View>
                     );
@@ -228,6 +239,7 @@ export default function NotificationsScreen() {
 }
 
 const styles = StyleSheet.create({
+  trail: { alignItems: "center", gap: 8, alignSelf: "center" },
   root: { flex: 1, backgroundColor: Palette.black },
   header: {
     flexDirection: "row",

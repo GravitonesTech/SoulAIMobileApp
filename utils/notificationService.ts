@@ -281,7 +281,7 @@ export const NotificationService = {
       case "SOUL_CHECKIN":
         return "/(tabs)/talk";
       case "SOUL_REMINDER":
-        return "/(tabs)/today";
+        return "/reminders";
       case "ADMIN_BROADCAST":
         return "/notifications";
 
