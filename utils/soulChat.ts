@@ -23,7 +23,21 @@ export interface SoulMemoryData {
   summaries: { session_id: string; kind: "chat" | "voice"; summary: string; updated_at: string }[];
 }
 
+export interface ReviewNotice {
+  version: string;
+  decided: boolean;
+  allowed: boolean | null;
+  decided_at: string | null;
+  retention_days: number;
+}
+
 export const soulChat = {
+  getReviewNotice() {
+    return apiClient.get<ReviewNotice>(ENDPOINTS.chat.reviewNotice, quiet);
+  },
+  setReviewAllowed(allowed: boolean) {
+    return apiClient.put<ReviewNotice>(ENDPOINTS.chat.reviewNotice, { allowed }, quiet);
+  },
   /** Fire-and-forget: Soul updates what it remembers from this chat (server ignores tiny chats). */
   refreshMemory(sessionId: string) {
     return apiClient.post(ENDPOINTS.chat.memoryRefresh, { session_id: sessionId }, quiet);

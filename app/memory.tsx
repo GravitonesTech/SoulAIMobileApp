@@ -28,8 +28,10 @@ export default function MemoryScreen() {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
+  const [review, setReview] = useState<boolean | null>(null);
 
   const load = useCallback(async () => {
+    soulChat.getReviewNotice().then((r) => r.success && r.data && setReview(!!r.data.allowed));
     const res = await soulChat.getMemory();
     setData(res.success && res.data ? res.data : { enabled: true, profile: "", updated_at: null, summaries: [] });
   }, []);
@@ -108,6 +110,32 @@ export default function MemoryScreen() {
                 trackColor={{ true: Palette.accent, false: Palette.surfaceRaised }}
                 thumbColor="#fff"
                 accessibilityLabel="Let Soul remember"
+              />
+            </View>
+
+            <View style={styles.switchCard}>
+              <View style={{ flex: 1, gap: 4 }}>
+                <Text style={styles.switchTitle}>Let the Soul team review my chats and calls</Text>
+                <Text style={styles.switchSub}>
+                  Only authorised team members, every view recorded, to keep Soul safe and improve it. Call transcripts are deleted after 30
+                  days. Turning this off hides your conversations from review and deletes stored call transcripts.
+                </Text>
+              </View>
+              <Switch
+                value={!!review}
+                disabled={review === null}
+                onValueChange={async (on) => {
+                  haptics.selection();
+                  setReview(on);
+                  const res = await soulChat.setReviewAllowed(on);
+                  if (!res.success) {
+                    setReview(!on);
+                    toast.error("Couldn’t save", "Please try again.");
+                  }
+                }}
+                trackColor={{ true: Palette.accent, false: Palette.surfaceRaised }}
+                thumbColor="#fff"
+                accessibilityLabel="Let the Soul team review my chats and calls"
               />
             </View>
 

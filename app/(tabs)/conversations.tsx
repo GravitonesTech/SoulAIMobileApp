@@ -404,7 +404,7 @@ export default function ConversationsScreen() {
               <EmptyState
                 illustration="conversations"
                 title="Your conversations live here"
-                message="Every chat with Soul AI is saved privately, so you can pick up right where you left off."
+                message="Every chat with Soul AI is saved securely, so you can pick up right where you left off."
                 actionLabel="Start a conversation"
                 actionIcon="message-circle"
                 onAction={() => router.push("/talk")}

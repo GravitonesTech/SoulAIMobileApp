@@ -1,6 +1,7 @@
 import { SoulTabBar } from "@/components/soul";
 import { Palette } from "@/constants/theme";
 import { Tabs } from "expo-router";
+import { ReviewNoticeModal } from "@/components/ReviewNoticeModal";
 import React from "react";
 
 /**
@@ -10,6 +11,8 @@ import React from "react";
  */
 export default function TabsLayout() {
   return (
+    <>
+    <ReviewNoticeModal />
     <Tabs
       initialRouteName="today"
       tabBar={(props) => <SoulTabBar {...props} />}
@@ -31,5 +34,6 @@ export default function TabsLayout() {
       <Tabs.Screen name="sos" options={{ href: null }} />
       <Tabs.Screen name="faq" options={{ href: null }} />
     </Tabs>
+    </>
   );
 }
