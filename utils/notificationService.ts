@@ -4,6 +4,7 @@ import { showConfirmationGlobal } from "@/hooks/useAppConfirmation";
 import { apiClient } from "@/utils/api";
 import { storage } from "@/utils/storage";
 import { toast } from "@/utils/toast";
+import { reminderAlarm } from "@/components/ReminderAlarm";
 import { router } from "expo-router";
 import { Platform } from "react-native";
 import {
@@ -78,7 +79,10 @@ export const NotificationService = {
         const title = message.notification?.title || "New Notification";
         const body = message.notification?.body || "You have a new message.";
 
-        if (message.data?.type === "FEEDBACK_REQUEST") {
+        if (message.data?.type === "SOUL_REMINDER") {
+          // Alarm-style popup with chime + vibration and Done / Snooze / Stop.
+          reminderAlarm.show({ reminderId: message.data?.reminder_id, title, body });
+        } else if (message.data?.type === "FEEDBACK_REQUEST") {
           showConfirmationGlobal(
             title,
             body,

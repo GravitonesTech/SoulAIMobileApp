@@ -1,6 +1,7 @@
 import "@/utils/polyfills";
 import GlobalBackHandler from "@/components/GlobalBackHandler";
 import { toastConfig } from "@/components/ToastConfig";
+import { ReminderAlarm } from "@/components/ReminderAlarm";
 import { OfflineBanner } from "@/components/ui/OfflineBanner";
 import { Palette , isDark } from "@/constants/theme";
 import { AppActionSheet } from "@/hooks/useAppActionSheet";
@@ -165,6 +166,7 @@ export default function RootLayout() {
           <StatusBar style={isDark ? "light" : "dark"} />
           <Toast config={toastConfig} />
           <GlobalBackHandler />
+          <ReminderAlarm />
           <OfflineBanner />
         </ThemeProvider>
         <AppConfirmation />
