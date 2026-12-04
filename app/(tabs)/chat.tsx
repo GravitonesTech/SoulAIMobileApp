@@ -1,3 +1,4 @@
+import { appConfig } from "@/utils/appConfig";
 import { TherapistMatch, TherapistMatches } from "@/components/chat/TherapistMatches";
 import { ApproachPicker } from "@/components/chat/ApproachPicker";
 import { chatCache } from "@/utils/chatCache";
@@ -922,7 +923,7 @@ export default function ChatScreen({ embedded = false }: { embedded?: boolean } 
                 onBreathingPress={() => {
                   router.push("/(tabs)/breathing" as any);
                 }}
-                onVoicePress={() => router.push("/voice-call" as any)}
+                onVoicePress={() => (appConfig.flag("voice_calls") ? router.push("/voice-call" as any) : toast.info("Calls are paused", "Voice calls are switched off for now. Chatting still works."))}
                 onTherapistPress={() => {
                   router.push({
                     pathname: "/(tabs)/human-therapists",

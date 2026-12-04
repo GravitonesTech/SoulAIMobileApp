@@ -66,7 +66,9 @@ export default function SOSScreen() {
     }
   };
 
-  const makeCall = (number: string) => {
+  const makeCall = (number: string, emergency = false) => {
+    // Calling an emergency number tells the team (shown in the admin panel). Never blocks the call.
+    if (emergency) apiClient.post("/users/wellness/sos", { source: "app" }, { showToastOnError: false }).catch(() => {});
     Linking.openURL(`tel:${number.replace(/\s/g, "")}`);
   };
 
@@ -116,7 +118,7 @@ export default function SOSScreen() {
                     key={contact.id}
                     style={styles.contactItem}
                     activeOpacity={0.8}
-                    onPress={() => makeCall(contact.phone_number)}
+                    onPress={() => makeCall(contact.phone_number, true)}
                     accessibilityRole="button"
                     accessibilityLabel={`Call ${contact.name}, ${contact.phone_number}`}
                   >

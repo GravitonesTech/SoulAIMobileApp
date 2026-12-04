@@ -2,6 +2,7 @@ import "@/utils/polyfills";
 import GlobalBackHandler from "@/components/GlobalBackHandler";
 import { toastConfig } from "@/components/ToastConfig";
 import { ReminderAlarm } from "@/components/ReminderAlarm";
+import { ConfigGate } from "@/components/ConfigGate";
 import { OfflineBanner } from "@/components/ui/OfflineBanner";
 import { Palette , isDark } from "@/constants/theme";
 import { AppActionSheet } from "@/hooks/useAppActionSheet";
@@ -168,6 +169,7 @@ export default function RootLayout() {
           <GlobalBackHandler />
           <ReminderAlarm />
           <OfflineBanner />
+          <ConfigGate />
         </ThemeProvider>
         <AppConfirmation />
         <AppActionSheet />

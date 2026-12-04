@@ -1,3 +1,4 @@
+import { appConfig } from "@/utils/appConfig";
 import { SessionCard, sessionTimes } from "@/components/therapist/UpcomingAppointments";
 import { fetchUnreadCount, notificationEvents } from "@/utils/notificationEvents";
 import { PersonalizeCard } from "@/components/home/PersonalizeCard";
@@ -159,12 +160,16 @@ export default function TodayScreen() {
   useFocusEffect(
     useCallback(() => {
       let alive = true;
-      profileFacts.nextQuestion("today").then((res) => {
-        if (alive && res.success) setQuestion(res.data ?? null);
-      });
+      if (appConfig.flag("question_cards")) {
+        profileFacts.nextQuestion("today").then((res) => {
+          if (alive && res.success) setQuestion(res.data ?? null);
+        });
+      } else {
+        setQuestion(null);
+      }
       syncUnsentCalls(callUserKey);
       apiClient.get<{ due: boolean }>("/users/wellness/checkups", { showToastOnError: false }).then((res) => {
-        if (alive && res.success) setCheckupDue(!!res.data?.due);
+        if (alive && res.success) setCheckupDue(!!res.data?.due && appConfig.flag("checkups"));
       });
       return () => {
         alive = false;

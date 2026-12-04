@@ -3,6 +3,8 @@
  * Calls are stored on the phone; summaries come from Soul's memory on the server. Also sends
  * any call that never reached the server (e.g. the app was closed mid-call).
  */
+import { appConfig } from "@/utils/appConfig";
+import { toast } from "@/utils/toast";
 import { FontFamily, Palette, Radius, accentA } from "@/constants/theme";
 import { useAppSelector } from "@/store/hooks";
 import { haptics } from "@/utils/haptics";
@@ -77,7 +79,7 @@ export function CallHistory() {
     <View style={{ gap: 10 }}>
       <View style={styles.head}>
         <Text style={styles.section}>CALLS WITH SOUL</Text>
-        <Pressable onPress={() => router.push("/voice-call" as any)} hitSlop={8} accessibilityRole="button" accessibilityLabel="Call Soul">
+        <Pressable onPress={() => (appConfig.flag("voice_calls") ? router.push("/voice-call" as any) : toast.info("Calls are paused", "Voice calls are switched off for now."))} hitSlop={8} accessibilityRole="button" accessibilityLabel="Call Soul">
           <Text style={styles.callNow}>Call now</Text>
         </Pressable>
       </View>

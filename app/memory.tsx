@@ -10,6 +10,7 @@ import { haptics } from "@/utils/haptics";
 import { ApiResult } from "@/utils/api";
 import { goBack } from "@/utils/navigation";
 import { SoulMemoryData, soulChat } from "@/utils/soulChat";
+import { apiClient } from "@/utils/api";
 import { toast } from "@/utils/toast";
 import { Feather } from "@expo/vector-icons";
 import { useFocusEffect } from "expo-router";
@@ -137,6 +138,36 @@ export default function MemoryScreen() {
                 thumbColor="#fff"
                 accessibilityLabel="Let the Soul team review my chats and calls"
               />
+            </View>
+
+            <View style={styles.switchCard}>
+              <View style={{ flex: 1, gap: 4 }}>
+                <Text style={styles.switchTitle}>Delete my account and data</Text>
+                <Text style={styles.switchSub}>
+                  Ask us to erase your chats, calls, notes, answers and profile and close your login. The team handles it and your login stops working once it is done.
+                </Text>
+              </View>
+              <Pressable
+                onPress={() =>
+                  Alert.alert("Delete your account and data?", "This can’t be undone once the team processes it.", [
+                    { text: "Cancel", style: "cancel" },
+                    {
+                      text: "Request deletion",
+                      style: "destructive",
+                      onPress: async () => {
+                        const res = await apiClient.post("/users/wellness/delete-request", {}, { showToastOnError: false });
+                        if (res.success) toast.success("Request sent", "We’ll confirm once your data is deleted.");
+                        else toast.error("Couldn’t send", "Please try again.");
+                      },
+                    },
+                  ])
+                }
+                accessibilityRole="button"
+                accessibilityLabel="Request deletion of my account and data"
+                style={[styles.btn, styles.btnGhost]}
+              >
+                <Text style={styles.btnGhostText}>Request</Text>
+              </Pressable>
             </View>
 
             {!data.enabled ? (
