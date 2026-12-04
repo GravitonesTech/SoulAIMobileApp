@@ -14,6 +14,8 @@ import { toast } from "@/utils/toast";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { therapyLabel } from "@/utils/therapyLabel";
 import { CallHistory } from "@/components/chat/CallHistory";
+import { chatCache } from "@/utils/chatCache";
+import { useAppSelector } from "@/store/hooks";
 import React, { useCallback, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -79,6 +81,7 @@ export default function ConversationsScreen() {
             const res = await apiClient.delete(ENDPOINTS.chat.sessions, { showToastOnError: false });
             setIsDeleting(false);
             if (res.success) {
+              chatCache.clearUser(cacheUserKey);
               toast.success("All conversations deleted");
               fetchSessions(false);
             } else {
@@ -119,11 +122,28 @@ export default function ConversationsScreen() {
     }
   };
 
+  const cacheUserKey = useAppSelector((st) => String(st.auth.user?.id ?? st.auth.user?.email ?? "me"));
   const fetchSessions = async (showLoadingIndicator = true) => {
-    if (showLoadingIndicator) setIsLoading(true);
+    // The phone's copy first (instant, works offline), then the server.
+    const cached = await chatCache.getList(cacheUserKey);
+    if (cached) applySessions(cached);
+    else if (showLoadingIndicator) setIsLoading(true);
     try {
-      const response = await apiClient.get<any[]>(ENDPOINTS.chat.sessions);
+      const response = await apiClient.get<any[]>(ENDPOINTS.chat.sessions, { showToastOnError: !cached });
       if (response.success && Array.isArray(response.data)) {
+        applySessions(response.data);
+        chatCache.saveList(cacheUserKey, response.data);
+      }
+    } catch (error) {
+      console.error("[Conversations] Error loading chat sessions:", error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const applySessions = (sessions: any[]) => {
+    {
+      {
         const now = new Date();
         const todayDate = now.toDateString();
 
@@ -135,7 +155,7 @@ export default function ConversationsScreen() {
         const yesterdayList: Conversation[] = [];
         const olderList: Conversation[] = [];
 
-        response.data.forEach((session: any) => {
+        sessions.forEach((session: any) => {
           if (session.therapy_type === "breathing_exercise") {
             return;
           }
@@ -183,10 +203,6 @@ export default function ConversationsScreen() {
         setYesterdayConversations(yesterdayList);
         setOlderConversations(olderList);
       }
-    } catch (error) {
-      console.error("[Conversations] Error loading chat sessions:", error);
-    } finally {
-      setIsLoading(false);
     }
   };
 
@@ -284,6 +300,7 @@ export default function ConversationsScreen() {
       const response = await apiClient.delete(ENDPOINTS.chat.sessionDetails(sessionId));
 
       if (response.success) {
+        chatCache.removeSession(sessionId);
         setSection((prev) => prev.filter((c) => c.id !== sessionId));
       } else {
         toast.error("Error", response.message || "Failed to delete session.");

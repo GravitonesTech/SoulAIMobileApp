@@ -1,5 +1,7 @@
 import { TherapistMatch, TherapistMatches } from "@/components/chat/TherapistMatches";
 import { ApproachPicker } from "@/components/chat/ApproachPicker";
+import { chatCache } from "@/utils/chatCache";
+import NetInfo from "@react-native-community/netinfo";
 import { approachName } from "@/utils/therapyLabel";
 import { SessionCard } from "@/components/therapist/UpcomingAppointments";
 import { Therapy } from "@/types/therapy";
@@ -27,7 +29,7 @@ import { haptics } from "@/utils/haptics";
 import { toast } from "@/utils/toast";
 import { isCancel } from "axios";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -75,6 +77,8 @@ type ChatMessage = {
   sessionsShown?: any[];
   /** When it was sent (ms). Shown WhatsApp-style; drives the date separators. */
   at?: number;
+  /** Typed while offline: waiting in the outbox to be sent. */
+  pending?: boolean;
 };
 
 /** Extra fields the chat API returns with each reply. */
@@ -209,6 +213,7 @@ export default function ChatScreen({ embedded = false }: { embedded?: boolean } 
   const [afterSheet, setAfterSheet] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const isRealSession = !!sessionId && isNaN(Number(sessionId));
+  const cacheUserKey = useAppSelector((st) => String(st.auth.user?.id ?? st.auth.user?.email ?? "me"));
   // Approach switched mid-chat (kept locally so the conversation isn't reloaded).
   const [approach, setApproach] = useState<{ name: string; short: string } | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -224,9 +229,14 @@ export default function ChatScreen({ embedded = false }: { embedded?: boolean } 
   const isStale = sessionId !== prevSessionIdRef.current;
 
   const fetchChatHistory = async (id: string) => {
-    setIsHistoryLoading(true);
+    // Show the copy on this phone straight away, then refresh from the server.
+    const cached = await chatCache.getMessages(id);
+    const queued = await chatCache.pending(cacheUserKey, id);
+    const queuedMsgs: ChatMessage[] = queued.map((q) => ({ id: `q-${q.id}`, role: "user", text: q.text, at: q.createdAt, pending: true }));
+    if (cached?.length) setMessages([...cached, ...queuedMsgs]);
+    else setIsHistoryLoading(true);
     try {
-      const response = await apiClient.get<any>(ENDPOINTS.chat.sessionDetails(id));
+      const response = await apiClient.get<any>(ENDPOINTS.chat.sessionDetails(id), { showToastOnError: !cached?.length });
       if (response.success && response.data) {
         const history = response.data.history || [];
         const mappedMessages: ChatMessage[] = [];
@@ -278,11 +288,12 @@ export default function ChatScreen({ embedded = false }: { embedded?: boolean } 
           }
         });
 
-        setMessages(mappedMessages);
+        setMessages([...mappedMessages, ...queuedMsgs]);
+        chatCache.saveMessages(cacheUserKey, id, mappedMessages);
       }
     } catch (error) {
       console.error("[Chat] Error fetching chat history:", error);
-      toast.error("Error", "Failed to load chat history");
+      if (!cached?.length) toast.error("Error", "Failed to load chat history");
     } finally {
       setIsHistoryLoading(false);
     }
@@ -386,6 +397,20 @@ export default function ChatScreen({ embedded = false }: { embedded?: boolean } 
       text: trimmed,
       at: Date.now(),
     };
+
+    // No connection: keep it on the phone and send it as soon as we're back online.
+    const net = await NetInfo.fetch().catch(() => null);
+    if (net && net.isConnected === false) {
+      if (sessionId && isNaN(Number(sessionId))) {
+        await chatCache.queue(cacheUserKey, sessionId, trimmed, activeTherapyShort);
+        setMessages((prev) => [...prev, { ...userMessage, pending: true }]);
+        if (typeof textOverride !== "string") setInputText("");
+        toast.info?.("You're offline", "I'll send this as soon as you're back online.");
+      } else {
+        toast.error("You're offline", "Connect to the internet to start a new chat.");
+      }
+      return;
+    }
 
     setMessages((prev) => [...prev, userMessage]);
     if (typeof textOverride !== "string") {
@@ -538,6 +563,66 @@ export default function ChatScreen({ embedded = false }: { embedded?: boolean } 
       ),
     );
   };
+
+  // Keep this phone's copy of the chat up to date (after each reply settles).
+  useEffect(() => {
+    if (!isRealSession || !sessionId || isLoading || isAnimating || !messages.length) return;
+    const t = setTimeout(() => {
+      chatCache.saveMessages(cacheUserKey, sessionId, messages.filter((m) => !m.pending));
+    }, 600);
+    return () => clearTimeout(t);
+  }, [messages, isLoading, isAnimating, sessionId]);
+
+  // Send anything typed while offline, oldest first, as soon as the connection is back.
+  const flushingRef = useRef(false);
+  const flushOutbox = useCallback(async () => {
+    if (flushingRef.current) return;
+    flushingRef.current = true;
+    try {
+      const items = await chatCache.pending(cacheUserKey);
+      for (const q of items) {
+        const net = await NetInfo.fetch().catch(() => null);
+        if (net && net.isConnected === false) break;
+        const res = await apiClient.post<any>(
+          ENDPOINTS.chat.send,
+          {
+            session_id: q.sessionId,
+            user_input: q.text,
+            selected_model: "claude",
+            selected_therapy: q.therapy,
+            timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+          },
+          { showToastOnError: false },
+        );
+        if (!res.success) break;
+        await chatCache.done(q.id);
+        if (q.sessionId === sessionId && res.data) {
+          setMessages((prev) => [
+            ...prev.map((m) => (m.id === `q-${q.id}` || (m.pending && m.text === q.text) ? { ...m, pending: false } : m)),
+            {
+              id: `m-${Date.now()}-a`,
+              role: "assistant",
+              text: res.data.response || "",
+              shouldAnimate: false,
+              at: Date.now(),
+              recommendedSound: res.data.recommended_sound || null,
+              isHuman: res.data.is_human || false,
+              ...extrasFrom(res.data),
+            },
+          ]);
+        }
+      }
+    } finally {
+      flushingRef.current = false;
+    }
+  }, [sessionId]);
+  useEffect(() => {
+    flushOutbox();
+    const unsub = NetInfo.addEventListener((st) => {
+      if (st.isConnected) flushOutbox();
+    });
+    return () => unsub();
+  }, [flushOutbox]);
 
   const handleNewChatPress = () => startSession();
 
@@ -771,7 +856,7 @@ export default function ChatScreen({ embedded = false }: { embedded?: boolean } 
                   <ChatBubble
                     role={m.role}
                     text={m.text}
-                    time={t ? clock(t) : undefined}
+                    time={m.pending ? "Waiting to send…" : t ? clock(t) : undefined}
                     shouldAnimate={m.shouldAnimate}
                     recommendedSound={m.recommendedSound}
                     isHuman={m.isHuman && !m.therapistMatches?.length}
