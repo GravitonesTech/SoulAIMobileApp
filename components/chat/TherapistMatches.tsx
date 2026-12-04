@@ -7,7 +7,9 @@ import { FontFamily, Palette, Radius, accentA } from "@/constants/theme";
 import { haptics } from "@/utils/haptics";
 import { Feather } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import React from "react";
+import React, { useState } from "react";
+import { BookSheet } from "./BookSheet";
+import { toast } from "@/utils/toast";
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 
@@ -36,24 +38,28 @@ function slotLabel(s: NonNullable<TherapistMatch["slot"]>) {
   return `${day}, ${s.slot.split(" - ")[0]}`;
 }
 
-export function TherapistMatches({ matches }: { matches: TherapistMatch[] }) {
+export function TherapistMatches({
+  matches,
+  onBooked,
+}: {
+  matches: TherapistMatch[];
+  /** Called after a successful in-chat booking (e.g. to tell Soul). */
+  onBooked?: (m: TherapistMatch) => void;
+}) {
   const router = useRouter();
+  const [booking, setBooking] = useState<TherapistMatch | null>(null);
+  const [booked, setBooked] = useState<Record<number, boolean>>({});
   if (!matches?.length) return null;
 
   const openProfile = (m: TherapistMatch) => {
     haptics.selection();
     router.push({ pathname: "/therapist-details", params: { therapistJson: JSON.stringify(m.therapist) } });
   };
+  // Book right here: confirm sheet + Razorpay, no screen change.
   const book = (m: TherapistMatch) => {
     haptics.selection();
     if (!m.slot) return openProfile(m);
-    router.push({
-      pathname: "/book-session",
-      params: {
-        therapistJson: JSON.stringify(m.therapist),
-        selectedSlotJson: JSON.stringify({ day: m.slot.day, slot: m.slot.slot, date: m.slot.date }),
-      },
-    });
+    setBooking(m);
   };
 
   return (
@@ -100,7 +106,12 @@ export function TherapistMatches({ matches }: { matches: TherapistMatch[] }) {
               >
                 <Text style={styles.btnGhostText}>See slots</Text>
               </Pressable>
-              {m.slot && (
+              {m.slot && booked[m.therapist_id] ? (
+                <View style={[styles.btn, styles.btnDone]}>
+                  <Feather name="check" size={16} color={Palette.accentFg} />
+                  <Text style={styles.btnDoneText}>Booked</Text>
+                </View>
+              ) : m.slot && (
                 <Pressable
                   onPress={() => book(m)}
                   accessibilityRole="button"
@@ -117,6 +128,20 @@ export function TherapistMatches({ matches }: { matches: TherapistMatch[] }) {
         </Animated.View>
       ))}
       <Text style={styles.foot}>Nothing is booked until you confirm and pay.</Text>
+      <BookSheet
+        visible={!!booking}
+        therapist={booking?.therapist}
+        slot={booking?.slot ?? null}
+        onClose={() => setBooking(null)}
+        onBooked={() => {
+          if (booking) {
+            setBooked((b) => ({ ...b, [booking.therapist_id]: true }));
+            toast.success("Session booked 🎉", `${booking.name} · ${slotLabel(booking.slot!)}`);
+            onBooked?.(booking);
+          }
+          setBooking(null);
+        }}
+      />
     </View>
   );
 }
@@ -144,6 +169,8 @@ const styles = StyleSheet.create({
   btnGhost: { borderWidth: 1, borderColor: Palette.borderStrong },
   btnGhostText: { fontFamily: FontFamily.semibold, fontSize: 14, color: Palette.text },
   btnFill: { backgroundColor: Palette.accent, flex: 1.4 },
+  btnDone: { flexDirection: "row", gap: 6, flex: 1.4, backgroundColor: accentA(0.12), borderWidth: 1, borderColor: accentA(0.4) },
+  btnDoneText: { fontFamily: FontFamily.semibold, fontSize: 14, color: Palette.accentFg },
   btnFillText: { fontFamily: FontFamily.semibold, fontSize: 14, color: Palette.accentInk },
   foot: { fontFamily: FontFamily.regular, fontSize: 12, color: Palette.textSubtle },
 });

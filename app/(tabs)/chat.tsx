@@ -1,5 +1,6 @@
 import { TherapistMatch, TherapistMatches } from "@/components/chat/TherapistMatches";
 import { ApproachPicker } from "@/components/chat/ApproachPicker";
+import { SessionCard } from "@/components/therapist/UpcomingAppointments";
 import { Therapy } from "@/types/therapy";
 import { ReminderSetCard, SoulReminder } from "@/components/chat/SoulReminders";
 import { ChatBubble } from "@/components/chat/ChatBubble";
@@ -69,6 +70,8 @@ type ChatMessage = {
   offerCheckin?: boolean;
   therapistMatches?: TherapistMatch[];
   remindersSet?: SoulReminder[];
+  /** Their upcoming therapy sessions, when Soul shows them. */
+  sessionsShown?: any[];
   /** When it was sent (ms). Shown WhatsApp-style; drives the date separators. */
   at?: number;
 };
@@ -81,6 +84,7 @@ const extrasFrom = (d: any) => ({
   offerCheckin: !!d?.offer_checkin,
   therapistMatches: Array.isArray(d?.therapist_matches) ? (d.therapist_matches as TherapistMatch[]) : [],
   remindersSet: Array.isArray(d?.reminders_set) ? (d.reminders_set as SoulReminder[]) : [],
+  sessionsShown: Array.isArray(d?.sessions_shown) ? d.sessions_shown : [],
 });
 
 /** Server times are UTC; strings without an offset get one. */
@@ -746,6 +750,22 @@ export default function ChatScreen({ embedded = false }: { embedded?: boolean } 
                   )}
                   {m.role === "assistant" &&
                     m.remindersSet?.map((r) => <ReminderSetCard key={r.id} reminder={r} />)}
+                  {m.role === "assistant" && !!m.sessionsShown?.length && (
+                    <View style={styles.sessionCards}>
+                      {m.sessionsShown.map((a: any) => (
+                        <SessionCard
+                          key={a.id}
+                          appointment={a}
+                          onJoin={() =>
+                            router.push({
+                              pathname: "/call",
+                              params: { appointmentId: String(a.id), peerName: a.therapist_name, peerPhoto: a.therapist_photo || "" },
+                            } as any)
+                          }
+                        />
+                      ))}
+                    </View>
+                  )}
                   {m.role === "assistant" && !!m.therapistMatches?.length && (
                     <TherapistMatches matches={m.therapistMatches} />
                   )}
@@ -832,6 +852,7 @@ export default function ChatScreen({ embedded = false }: { embedded?: boolean } 
   );
 }
 const styles = StyleSheet.create({
+  sessionCards: { gap: 10, marginLeft: 36, marginBottom: 14 },
   dayChipRow: { alignItems: "center", marginVertical: 10 },
   dayChip: {
     fontFamily: FontFamily.medium,
