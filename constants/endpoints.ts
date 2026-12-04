@@ -26,6 +26,12 @@ export const ENDPOINTS = {
     /** POST — Resend OTP to email */
     resendOtp: "/auth/resend-otp",
 
+    /** POST { phone } — text a 4-digit login code (Renflair SMS) */
+    sendPhoneOtp: "/auth/send-otp",
+
+    /** POST { phone, otp } — verify the code; signs in (or creates the account) and returns tokens */
+    verifyPhoneOtp: "/auth/verify-mobile-otp",
+
     /**
      * POST — Exchange a social provider token for an app token.
      * @param provider - "google" | "apple"

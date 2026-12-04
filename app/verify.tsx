@@ -7,7 +7,13 @@ import { useFadeTransition } from "@/hooks/useFadeTransition";
 import { hp, moderateScale, normalize } from "@/utils/responsive";
 import { toast } from "@/utils/toast";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { apiClient } from "@/utils/api";
+import { ENDPOINTS } from "@/constants/endpoints";
+import { storage } from "@/utils/storage";
+import { AuthService } from "@/utils/auth";
+import { useAppDispatch } from "@/store/hooks";
+import { setCredentials } from "@/store/slices/authSlice";
 import {
   KeyboardAvoidingView,
   Platform,
@@ -20,25 +26,57 @@ import Animated, { FadeIn } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { goBack } from "@/utils/navigation";
 
-const VALID_OTP = "2528";
 
 export default function VerifyScreen() {
   const router = useRouter();
   const { phone } = useLocalSearchParams<{ phone: string }>();
   const { animatedStyle, navigateWithFade, goBackWithFade } = useFadeTransition(200);
+  const dispatch = useAppDispatch();
   const [otp, setOtp] = useState("");
+  const [verifying, setVerifying] = useState(false);
+  const [wait, setWait] = useState(30);
 
-  const handleVerify = () => {
+  // Resend becomes available after 30 seconds (the server enforces the same limit).
+  useEffect(() => {
+    if (wait <= 0) return;
+    const t = setTimeout(() => setWait((w) => w - 1), 1000);
+    return () => clearTimeout(t);
+  }, [wait]);
+
+  const handleVerify = async () => {
     if (otp.length < 4) {
-      toast.error("Incomplete OTP", "Please enter the 4-digit OTP.");
+      toast.error("Incomplete code", "Please enter the 4-digit code.");
       return;
     }
-    if (otp !== VALID_OTP) {
-      toast.error("Invalid OTP", "The OTP you entered is incorrect. Please try again.");
+    if (verifying || !phone) return;
+    setVerifying(true);
+    const res = await apiClient.post<any>(ENDPOINTS.auth.verifyPhoneOtp, { phone, otp }, { showToastOnError: false });
+    if (!res.success || !res.data?.access_token) {
+      setVerifying(false);
+      toast.error("Wrong or expired code", res.message || "Please check the code and try again.");
       return;
     }
-    // ✅ OTP correct → proceed
-    navigateWithFade("/welcome", { replace: true });
+    await storage.setAccessToken(res.data.access_token);
+    if (res.data.refresh_token) await storage.setRefreshToken(res.data.refresh_token);
+    const { isAuthenticated, user } = await AuthService.checkAuth();
+    setVerifying(false);
+    if (isAuthenticated && user) {
+      dispatch(setCredentials({ user }));
+      AuthService.navigateToCorrectScreen(user);
+    } else {
+      router.replace("/welcome");
+    }
+  };
+
+  const resend = async () => {
+    if (wait > 0 || !phone) return;
+    const res = await apiClient.post(ENDPOINTS.auth.sendPhoneOtp, { phone }, { showToastOnError: false });
+    if (res.success) {
+      toast.success("New code sent", `Check your messages on +91 ${phone}.`);
+      setWait(30);
+    } else {
+      toast.error("Couldn’t resend", res.message || "Please try again in a minute.");
+    }
   };
 
   const getMaskedPhone = () => {
@@ -71,13 +109,15 @@ export default function VerifyScreen() {
               <Animated.View entering={FadeIn.duration(400)} style={styles.formContainer}>
                 <OtpInput length={4} onChange={setOtp} />
 
-                <AppButton title="Verify" style={styles.verifyBtnMargin} onPress={handleVerify} />
+                <AppButton title={verifying ? "Verifying…" : "Verify"} style={styles.verifyBtnMargin} onPress={handleVerify} disabled={verifying} />
               </Animated.View>
 
               {/* Resend Link */}
               <Animated.View entering={FadeIn.duration(400)} style={styles.resendContainer}>
-                <TouchableOpacity activeOpacity={0.7}>
-                  <Text style={styles.resendText}>Resend Verification Code</Text>
+                <TouchableOpacity activeOpacity={0.7} onPress={resend} disabled={wait > 0}>
+                  <Text style={[styles.resendText, wait > 0 && { opacity: 0.5 }]}>
+                    {wait > 0 ? `Resend code in ${wait}s` : "Resend Verification Code"}
+                  </Text>
                 </TouchableOpacity>
               </Animated.View>
 

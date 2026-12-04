@@ -7,6 +7,8 @@ import { Typography } from "@/constants/Typography";
 import { useFadeTransition } from "@/hooks/useFadeTransition";
 import { hp, moderateScale, normalize } from "@/utils/responsive";
 import { toast } from "@/utils/toast";
+import { apiClient } from "@/utils/api";
+import { ENDPOINTS } from "@/constants/endpoints";
 import { useState } from "react";
 import {
   KeyboardAvoidingView,
@@ -24,9 +26,9 @@ export default function LoginScreen() {
   const { animatedStyle, navigateWithFade } = useFadeTransition(200);
 
   const [phone, setPhone] = useState("");
+  const [sending, setSending] = useState(false);
 
-  // ✅ Validation Function
-  const handleLogin = () => {
+  const handleLogin = async () => {
     const phoneRegex = /^[0-9]{10}$/;
 
     if (!phone.trim()) {
@@ -39,8 +41,16 @@ export default function LoginScreen() {
       return;
     }
 
-    // ✅ If valid → proceed
-    navigateWithFade(`/verify?phone=${phone}`);
+    if (sending) return;
+    setSending(true);
+    const res = await apiClient.post(ENDPOINTS.auth.sendPhoneOtp, { phone }, { showToastOnError: false });
+    setSending(false);
+    if (res.success) {
+      toast.success("Code sent", `We've sent a 4-digit code to +91 ${phone}.`);
+      navigateWithFade(`/verify?phone=${phone}`);
+    } else {
+      toast.error("Couldn’t send the code", res.message || "Please try again in a minute.");
+    }
   };
 
   return (
@@ -71,7 +81,7 @@ export default function LoginScreen() {
                   style={styles.inputMargin}
                 />
 
-                <AppButton title="Continue" style={styles.signInBtnMargin} onPress={handleLogin} />
+                <AppButton title={sending ? "Sending code…" : "Continue"} style={styles.signInBtnMargin} onPress={handleLogin} disabled={sending} />
               </Animated.View>
 
               {/* Bottom Link */}
