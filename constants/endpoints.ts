@@ -82,6 +82,12 @@ export const ENDPOINTS = {
     markNotificationRead: (id: number | string) => `/users/notifications/${id}/mark_as_read`,
     /** PUT — Mark every notification as read */
     markAllNotificationsRead: "/users/notifications/read-all",
+    /** GET / PUT — what Soul may notify them about, quiet hours, times, language */
+    notifPrefs: "/users/notif/prefs",
+    /** POST — the app came to the front (keeps the timezone fresh, stops pushes while they are here) */
+    notifOpen: "/users/notif/open",
+    /** POST — {log_id, event: opened | acted | dismissed} */
+    notifEvent: "/users/notif/event",
     /** PUT — Update user device FCM token */
     updateFcmToken: "/users/user-update-fcm-token",
     /** Saved notes ("Save this" in chat): GET list / POST create */

@@ -4,6 +4,7 @@ import { showConfirmationGlobal } from "@/hooks/useAppConfirmation";
 import { apiClient } from "@/utils/api";
 import { storage } from "@/utils/storage";
 import { toast } from "@/utils/toast";
+import { reportNotifEvent } from "@/utils/notifEngine";
 import { reminderAlarm } from "@/components/ReminderAlarm";
 import { router } from "expo-router";
 import { Platform } from "react-native";
@@ -286,6 +287,11 @@ export const NotificationService = {
         return "/(tabs)/talk";
       case "SOUL_REMINDER":
         return "/reminders";
+      case "SOUL_ENGINE": {
+        // Pushes from the notification engine carry the screen they open (e.g. /talk, /today).
+        const r = String(data.route || "/today");
+        return /^\/(talk|today|heal|breathing|human-therapists|sos|conversations|chat)$/.test(r) ? `/(tabs)${r}` : r;
+      }
       case "ADMIN_BROADCAST":
         return "/notifications";
 
@@ -357,6 +363,7 @@ export const NotificationService = {
    */
   async handleNotificationNavigation(data: any) {
     if (!data) return;
+    reportNotifEvent(data, "opened");
 
     const targetPath = this.resolveNotificationRoute(data);
     if (!targetPath) {

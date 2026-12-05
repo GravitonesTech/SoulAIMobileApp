@@ -9,6 +9,7 @@ import { AppActionSheet } from "@/hooks/useAppActionSheet";
 import { AppConfirmation } from "@/hooks/useAppConfirmation";
 import { store } from "@/store";
 import { NotificationService } from "@/utils/notificationService";
+import { startOpenTracking } from "@/utils/notifEngine";
 import {
   Urbanist_300Light,
   Urbanist_400Regular,
@@ -56,6 +57,7 @@ export default function RootLayout() {
   useEffect(() => {
     // Initialize push notifications (permissions, listeners, etc.)
     NotificationService.init();
+    const stopTracking = startOpenTracking();
 
     // In "System" appearance mode, follow the phone's light/dark setting.
     const stopFollowing = appearance.followSystem();
@@ -66,7 +68,10 @@ export default function RootLayout() {
     }).catch((err) => {
       console.warn("Failed to set audio mode:", err);
     });
-    return stopFollowing;
+    return () => {
+      stopFollowing();
+      stopTracking();
+    };
   }, []);
 
   useEffect(() => {
@@ -135,6 +140,7 @@ export default function RootLayout() {
             <Stack.Screen name="welcome" options={{ headerShown: false, animation: "fade", gestureEnabled: false }} />
             <Stack.Screen name="notifications" options={{ headerShown: false }} />
             <Stack.Screen name="reminders" options={{ headerShown: false }} />
+            <Stack.Screen name="notification-settings" options={{ headerShown: false }} />
             <Stack.Screen name="notes" options={{ headerShown: false }} />
             <Stack.Screen name="voice-call" options={{ headerShown: false, gestureEnabled: false, animation: "fade" }} />
             <Stack.Screen name="life-moments" options={{ headerShown: false }} />

@@ -474,6 +474,7 @@ export default function ProfileScreen() {
               }
               onPress={() => router.push("/reminders" as any)}
             />
+            <Row icon="sliders" label="What Soul can send me" subtitle="Morning, evening, check-ins, quiet hours" onPress={() => router.push("/notification-settings" as any)} />
             <Row icon="bell" label="Notification inbox" onPress={() => router.push("/notifications" as any)} last />
           </Group>
 
